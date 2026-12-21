@@ -43,6 +43,7 @@ textarea{min-height:96px;resize:vertical}
 .bar{height:14px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#b8913f,#ffe9a8);width:0;transition:width 1s ease}
 .bar.cat i{background:linear-gradient(90deg,#ff9eb5,#ffd1dc)}
+.bar.ctx i{background:linear-gradient(90deg,#7a5fd0,#c4b0ff)}
 .ansBox{background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
 .ansBox .txt{font-size:21px;line-height:1.8;overflow-wrap:anywhere}
 .judge{font-size:15px;line-height:1.9;color:var(--muted)}
@@ -64,26 +65,26 @@ summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:48px;display:
 <script id="core">
 "use strict";
 var THEMES=[
- {word:"田んぼ",near:["稲","米","農","畦","田植え","泥","カエル","水田"],high:"1たす1は田んぼの田",low:"田んぼは広い"},
- {word:"月",near:["夜","空","丸い","星","光る","白い","月明かり"],high:"月は、欠けたパンを宇宙がかじった跡",low:"月は丸い"},
- {word:"雨",near:["傘","濡れる","雲","しずく","降る","雨音"],high:"雨は、空がタイプミスを消す音",low:"雨が降っている"},
- {word:"海",near:["波","青い","広い","砂浜","泳ぐ","潮"],high:"海は、地球が忘れた青い手紙",low:"海は広い"},
- {word:"パン",near:["焼く","小麦","朝ごはん","食べる","香り","バター"],high:"パンは、朝の太陽を四角く切ったもの",low:"パンはおいしい"},
- {word:"電車",near:["駅","線路","乗る","窓","通勤","切符"],high:"電車は、鉄の鯨が街の夢を運ぶ箱",low:"電車は速い"},
- {word:"桜",near:["春","花","ピンク","咲く","花見","散る"],high:"桜は、春が一度だけ出すピンクの言い訳",low:"桜はきれい"},
- {word:"雪",near:["冬","白い","冷たい","降る","雪だるま"],high:"雪は、空から届く白い無言電話",low:"雪は白い"},
- {word:"本",near:["読む","ページ","文字","図書館","物語"],high:"本は、眠っている人の脳を起こす紙の鍵",low:"本はおもしろい"},
- {word:"時計",near:["時間","針","音","時報","腕時計"],high:"時計は、死神が爪を切る音を数えている",low:"時計は正確だ"},
- {word:"手紙",near:["書く","便箋","切手","届く","封筒"],high:"手紙は、言葉が歩いて行く一番遅い旅",low:"手紙を書いた"},
- {word:"鏡",near:["顔","映る","ガラス","姿"],high:"鏡は、もう一人の私が黙って暮らす湖",low:"鏡はよく映る"},
- {word:"傘",near:["雨","濡れる","さす","雨の日"],high:"傘は、頭の上に咲く小さな屋根の花",low:"傘は便利だ"},
- {word:"星",near:["夜","空","光る","星空","流れ星"],high:"星は、宇宙が落とした画鋲の光",low:"星はきれい"},
- {word:"川",near:["水","流れる","橋","魚","川辺"],high:"川は、大地が書いた長い長い署名",low:"川は流れている"},
- {word:"窓",near:["ガラス","開ける","外","部屋","風"],high:"窓は、家が世界に開けた目の手術跡",low:"窓は大きい"},
- {word:"猫",near:["毛","ひげ","しっぽ","鳴く","ペット"],high:"猫は、昼寝の形をした小さな神様",low:"猫はかわいい"},
- {word:"山",near:["登る","高い","緑","頂上","ハイキング"],high:"山は、地球が肩をすくめた形",low:"山は高い"},
- {word:"卵",near:["鳥","殻","ゆで卵","朝ごはん","割る"],high:"卵は、まだ生まれていない朝の月",low:"卵は丸い"},
- {word:"靴",near:["履く","足","歩く","紐","革"],high:"靴は、足が世界と握手するための手袋",low:"靴は新しい"}
+ {word:"田んぼ",near:["稲","米","農","畦","田植え","泥","カエル","水田"],high:"1たす1は田んぼの田",low:"田んぼは広い",ctx:["1たす1", "一たす一", "瑞穂", "みずほ", "案山子", "かかし", "五穀", "豊穣", "早苗"],ctxName:"算数の言葉遊び／瑞穂の国"},
+ {word:"月",near:["夜","空","丸い","星","光る","白い","月明かり"],high:"月は、欠けたパンを宇宙がかじった跡",low:"月は丸い",ctx:["かぐや", "竹取", "漱石", "月が綺麗", "名月", "中秋", "芭蕉", "アポロ", "餅つき"],ctxName:"竹取物語／夏目漱石「月が綺麗ですね」／中秋の名月"},
+ {word:"雨",near:["傘","濡れる","雲","しずく","降る","雨音"],high:"雨は、空がタイプミスを消す音",low:"雨が降っている",ctx:["賢治", "雨ニモマケズ", "雨にもまけず", "宮沢", "てるてる", "紫陽花", "雨降って地固まる", "ショパン"],ctxName:"宮沢賢治『雨ニモマケズ』"},
+ {word:"海",near:["波","青い","広い","砂浜","泳ぐ","潮"],high:"海は、地球が忘れた青い手紙",low:"海は広い",ctx:["芭蕉", "荒海や", "佐渡", "ヘミングウェイ", "老人と海", "海辺のカフカ", "浦島", "竜宮"],ctxName:"芭蕉「荒海や佐渡によこたふ天の河」／『老人と海』"},
+ {word:"パン",near:["焼く","小麦","朝ごはん","食べる","香り","バター"],high:"パンは、朝の太陽を四角く切ったもの",low:"パンはおいしい",ctx:["アントワネット", "ケーキを食べれば", "アンパンマン", "木村屋", "パンのみに", "聖書"],ctxName:"「パンがなければケーキを」／アンパンマン"},
+ {word:"電車",near:["駅","線路","乗る","窓","通勤","切符"],high:"電車は、鉄の鯨が街の夢を運ぶ箱",low:"電車は速い",ctx:["銀河鉄道", "賢治", "ジョバンニ", "カムパネルラ", "宮沢"],ctxName:"宮沢賢治『銀河鉄道の夜』"},
+ {word:"桜",near:["春","花","ピンク","咲く","花見","散る"],high:"桜は、春が一度だけ出すピンクの言い訳",low:"桜はきれい",ctx:["梶井", "桜の樹の下には", "死体が埋まっている", "業平", "小野小町", "花の色は", "吉野"],ctxName:"梶井基次郎「桜の樹の下には死体が埋まっている」"},
+ {word:"雪",near:["冬","白い","冷たい","降る","雪だるま"],high:"雪は、空から届く白い無言電話",low:"雪は白い",ctx:["川端", "康成", "雪国", "トンネル", "国境の長い", "抜けると", "駒子", "島村", "細雪", "谷崎", "なごり雪"],ctxName:"川端康成『雪国』―国境の長いトンネルを抜けると"},
+ {word:"本",near:["読む","ページ","文字","図書館","物語"],high:"本は、眠っている人の脳を起こす紙の鍵",low:"本はおもしろい",ctx:["グーテンベルク", "活版", "読書週間", "漱石"],ctxName:"グーテンベルクの活版印刷"},
+ {word:"時計",near:["時間","針","音","時報","腕時計"],high:"時計は、死神が爪を切る音を数えている",low:"時計は正確だ",ctx:["白うさぎ", "白ウサギ", "ルイス・キャロル", "ビッグ・ベン", "ビッグベン", "時計じかけ", "砂時計", "不思議の国"],ctxName:"『不思議の国のアリス』の白うさぎ"},
+ {word:"手紙",near:["書く","便箋","切手","届く","封筒"],high:"手紙は、言葉が歩いて行く一番遅い旅",low:"手紙を書いた",ctx:["拝啓", "一葉", "ラブレター", "郵便"],ctxName:"手紙の作法「拝啓」／ラブレター"},
+ {word:"鏡",near:["顔","映る","ガラス","姿"],high:"鏡は、もう一人の私が黙って暮らす湖",low:"鏡はよく映る",ctx:["白雪姫", "鏡よ鏡", "八咫鏡", "三種の神器", "鏡の国"],ctxName:"『白雪姫』鏡よ鏡／八咫鏡"},
+ {word:"傘",near:["雨","濡れる","さす","雨の日"],high:"傘は、頭の上に咲く小さな屋根の花",low:"傘は便利だ",ctx:["笠地蔵", "相合傘", "シェルブール", "メリー・ポピンズ", "唐傘"],ctxName:"笠地蔵／相合傘"},
+ {word:"星",near:["夜","空","光る","星空","流れ星"],high:"星は、宇宙が落とした画鋲の光",low:"星はきれい",ctx:["七夕", "織姫", "彦星", "天の河", "天の川", "星の王子さま", "サンテグジュペリ", "よだかの星", "星に願いを"],ctxName:"七夕の天の川／『星の王子さま』"},
+ {word:"川",near:["水","流れる","橋","魚","川辺"],high:"川は、大地が書いた長い長い署名",low:"川は流れている",ctx:["美空ひばり", "川の流れのように", "芥川", "鴨川"],ctxName:"美空ひばり「川の流れのように」"},
+ {word:"窓",near:["ガラス","開ける","外","部屋","風"],high:"窓は、家が世界に開けた目の手術跡",low:"窓は大きい",ctx:["トットちゃん", "窓ぎわ", "窓際のトット", "黒柳", "ヒッチコック", "裏窓"],ctxName:"『窓ぎわのトットちゃん』／ヒッチコック『裏窓』"},
+ {word:"猫",near:["毛","ひげ","しっぽ","鳴く","ペット"],high:"猫は、昼寝の形をした小さな神様",low:"猫はかわいい",ctx:["吾輩は猫である", "漱石", "夏目", "招き猫", "シュレーディンガー", "長靴をはいた猫", "11ぴきのねこ"],ctxName:"夏目漱石『吾輩は猫である』／招き猫"},
+ {word:"山",near:["登る","高い","緑","頂上","ハイキング"],high:"山は、地球が肩をすくめた形",low:"山は高い",ctx:["山月記", "中島敦", "北斎", "富嶽", "富士山", "山のあなた", "ブッセ"],ctxName:"中島敦『山月記』／北斎の富士"},
+ {word:"卵",near:["鳥","殻","ゆで卵","朝ごはん","割る"],high:"卵は、まだ生まれていない朝の月",low:"卵は丸い",ctx:["コロンブス", "鶏が先か", "卵が先か", "ハンプティ"],ctxName:"コロンブスの卵／鶏が先か卵が先か"},
+ {word:"靴",near:["履く","足","歩く","紐","革"],high:"靴は、足が世界と握手するための手袋",low:"靴は新しい",ctx:["シンデレラ", "ガラスの靴", "赤い靴", "野口雨情", "オズの魔法使い", "長靴をはいた猫"],ctxName:"シンデレラのガラスの靴／赤い靴"}
 ];
 var SIMPLE_ADJ=["広い","大きい","小さい","きれい","美しい","おいしい","速い","高い","丸い","白い","青い","かわいい","便利だ","正確だ","おもしろい","新しい","流れている","降っている"];
 var FAR_DOMAINS=[
@@ -102,7 +103,7 @@ function hashStr(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31 + s.charCodeAt(i
 function containsAny(text,arr){var hits=[];arr.forEach(function(w){if(text.indexOf(w)>=0)hits.push(w);});return hits;}
 function scoreLeap(theme, text){
  var t=String(text||"").trim();
- if(!t) return {distance:0,art:0,cat:0,total:0,distWhy:"何も書かれていません。",artWhy:"文がありません。",catWhy:"猫は来ませんでした。",catLevel:0};
+ if(!t) return {distance:0,art:0,context:0,cat:0,total:0,distWhy:"何も書かれていません。",artWhy:"文がありません。",ctxWhy:"作品や文化へのつながりは見つかりませんでした。",catWhy:"猫は来ませんでした。",catLevel:0,ctxHits:[]};
  var len=[...t].length;
  var nearHits=containsAny(t, theme.near||[]);
  var isSimple=false;
@@ -151,8 +152,17 @@ function scoreLeap(theme, text){
  var cat=Math.min(10, Math.min(7, catHits.length*3) + whimsy + (t.indexOf("猫")>=0?1:0));
  if(theme.word==="猫" && catHits.length===0) cat=Math.min(cat,3+whimsy);
  cat=Math.max(0,Math.min(10,cat));
- var total=dist+art+cat;
- var distWhy, artWhy, catWhy;
+ // CONTEXT 0-20 : literary / cultural intertext for this theme
+ var ctxHits=containsAny(t, theme.ctx||[]);
+ var context=0;
+ if(ctxHits.length){ context=Math.min(20, 12 + (ctxHits.length-1)*4 + ((t.indexOf("『")>=0||t.indexOf("「")>=0)?2:0)); }
+ var dist40=Math.round(dist*0.8);
+ var art30=Math.round(art*0.75);
+ var total=dist40+art30+context+cat;
+ var distWhy, artWhy, catWhy, ctxWhy;
+ if(context>=16) ctxWhy="文脈が強く効いています（"+ctxHits.join("・")+"）。このお題の向こうにある "+(theme.ctxName||"文化")+" へつながっています。";
+ else if(context>=10) ctxWhy="文脈へのつながりがあります（"+ctxHits.join("・")+"）。"+(theme.ctxName||"")+" を思い出させます。";
+ else ctxWhy="作品や文化へのつながりは、まだ薄いです。このお題の文脈例："+(theme.ctxName||"")+"。";
  if(isSimple) distWhy="お題をそのまま説明しただけで、遠くへ行っていません。";
  else if(dist>=38) distWhy="お題から遠い世界（"+(farHits.length?farHits.join("・"):"意外な言葉")+"）まで飛んでいます。";
  else if(dist>=24) distWhy="お題からある程度離れた言葉を使っています。";
@@ -164,7 +174,7 @@ function scoreLeap(theme, text){
  else if(cat>=5) catWhy="猫が耳を動かしました。気になっています。";
  else if(cat>=3) catWhy="猫がちらりと見ました。";
  else catWhy="猫はそっぽを向きました。";
- return {distance:dist,art:art,cat:cat,total:total,distWhy:distWhy,artWhy:artWhy,catWhy:catWhy,catLevel:cat,farHits:farHits,nearHits:nearHits,isSimple:isSimple};
+ return {distance:dist40,art:art30,context:context,cat:cat,total:total,distWhy:distWhy,artWhy:artWhy,ctxWhy:ctxWhy,catWhy:catWhy,catLevel:cat,farHits:farHits,nearHits:nearHits,ctxHits:ctxHits,isSimple:isSimple};
 }
 if(typeof module!=="undefined"&&module.exports){module.exports={THEMES:THEMES,scoreLeap:scoreLeap};}
 </script>
@@ -194,11 +204,11 @@ function header(){ return '<p class="kicker">SHITEKI HIYAKU</p><h1>詩的飛躍<
 function scorebar(){ if(!G)return ""; var sc=totals(); return '<section class="scores"><div class="player"><span>'+esc(G.names[0])+(myIndex===0?"（あなた）":"")+'</span><b>'+sc[0]+'</b></div><div class="round">第'+(Math.min(G.round+1,ROUNDS))+'回 / '+ROUNDS+'</div><div class="player"><span>'+esc(G.names[1])+(myIndex===1?"（あなた）":"")+'</span><b>'+sc[1]+'</b></div></section>'; }
 function renderHome(err){
  app.innerHTML=header()
- +'<section class="rule"><b>ルール（これだけです）</b><br>対戦ゲームです。お題が出ます。2人とも、お題から<b>遠くへ飛んだ一文</b>を書きます。アプリが<b>100点満点</b>で採点します（距離点50＋芸術点40＋猫点10）。5回やって、合計が高い方が勝ちです。<br>例：お題「田んぼ」→「田んぼは広い」は飛んでいないので低く、「1たす1は田んぼの田」は遠くへ飛んでいるので高い、という採点です。</section>'
+ +'<section class="rule"><b>ルール（これだけです）</b><br>対戦ゲームです。お題が出ます。2人とも、お題から<b>遠くへ飛んだ一文</b>を書きます。アプリが<b>100点満点</b>で採点します（距離点40＋芸術点30＋コンテクスト点20＋猫点10）。5回やって、合計が高い方が勝ちです。<br>例：お題「田んぼ」→「田んぼは広い」は飛んでいないので低く、「1たす1は田んぼの田」は遠くへ飛んでいるので高い、という採点です。</section>'
  +(err?'<p class="err">'+esc(err)+'</p>':"")
  +'<section class="panel"><p style="font-size:20px;margin:4px 0">2台で遊ぶ</p><label for="name">あなたの名前</label><input type="text" id="name" maxlength="10" placeholder="あなた"><button class="btn" id="btn-create">部屋を作る</button><label for="code">相手の部屋コード（4文字）</label><div class="row"><input type="text" id="code" maxlength="4" placeholder="ABCD"><button class="btn ghost" id="btn-join" style="margin:0">部屋に入る</button></div><p class="err" id="home-err"></p></section>'
  +'<section class="panel"><p style="font-size:20px;margin:4px 0">1人で練習する</p><p class="note">相手は要りません。5回書いて、自分の合計点だけが出ます。お題ごとに「飛んだ例」も見られます。</p><button class="btn teal" id="btn-solo">1人で練習する</button></section>'
- +'<details><summary>点の数え方</summary><p><b>距離点（50点）</b>：お題の近くの言葉ばかりだと低く、算数・文字の形・宇宙・夢など遠い世界へ行くほど高い。<b>芸術点（40点）</b>：長さのリズム、たとえ、感覚の言葉、具体的な映像。<b>猫点（10点・少しだけ）</b>：猫が好みそうな言葉（昼寝、ひなた、魚、ふわふわ等）があると上がりますが、猫は気まぐれなので少し運も入ります。</p></details>';
+ +'<details><summary>点の数え方</summary><p><b>距離点（40点）</b>：お題の近くの言葉ばかりだと低く、算数・文字の形・宇宙・夢など遠い世界へ行くほど高い。<b>芸術点（30点）</b>：長さのリズム、たとえ、感覚の言葉、具体的な映像。<b>コンテクスト点（20点）</b>：お題にまつわる文学・文化の文脈をつかむと高い。例：お題「雪」でトンネルを抜ければ川端康成『雪国』、お題「猫」で漱石『吾輩は猫である』、お題「月」で「月が綺麗ですね」。作品名や作者をそのまま書かなくても、名場面の言葉（トンネルを抜けると、など）でも効きます。<b>猫点（10点・少しだけ）</b>：猫が好みそうな言葉（昼寝、ひなた、魚、ふわふわ等）があると上がりますが、猫は気まぐれなので少し運も入ります。</p></details>';
  document.getElementById("btn-create").onclick=function(){startOnline("host");};
  document.getElementById("btn-join").onclick=function(){startOnline("guest");};
  document.getElementById("btn-solo").onclick=function(){ myName=clampName((document.getElementById("name")||{}).value); mode="solo"; myIndex=0; G=newGame([myName,"練習"],pickThemes()); renderWrite(); };
@@ -227,7 +237,7 @@ function renderWrite(){
  if(!G)return; G.phase="write";
  var th=THEMES[G.themes[G.round]];
  app.innerHTML=header()+scorebar()
- +'<section class="panel themeWrap"><div class="themeLabel">お題</div><div class="theme">'+esc(th.word)+'</div><p class="note">お題から遠くへ飛んだ一文を書いてください。説明ではなく、飛躍です。</p></section>'
+ +'<section class="panel themeWrap"><div class="themeLabel">お題</div><div class="theme">'+esc(th.word)+'</div><p class="note">お題から遠くへ飛んだ一文を書いてください。説明ではなく、飛躍です。文学や文化の文脈（雪なら『雪国』のトンネル、など）もコンテクスト点になります。</p></section>'
  +'<section class="panel"><label for="mytext">あなたの一文</label><textarea id="mytext" placeholder="ここに一文を書いてください" maxlength="120"></textarea><button class="btn" id="btn-submit">これで出す</button><p class="err" id="werr"></p>'
  +'<div class="example">飛ばない例：「'+esc(th.low)+'」<br>飛んだ例：「'+esc(th.high)+'」</div></section>';
  document.getElementById("btn-submit").onclick=function(){
@@ -243,8 +253,9 @@ function renderWaitOpp(){ app.innerHTML=header()+scorebar()+'<section class="pan
 function tryReveal(){ if(G&&G.myText&&G.oppText) showReveal(); }
 function scoreCard(name,text,score,isMe){
  return '<div class="ansBox"><p class="note">'+esc(name)+(isMe?"（あなた）":"")+'</p><p class="txt">『'+esc(text)+'』</p><div class="bigScore">'+score.total+'<span style="font-size:20px">点</span></div>'
- +'<div class="barRow"><div class="barHead"><span>距離点</span><span>'+score.distance+' / 50</span></div><div class="bar"><i style="width:'+(score.distance*2)+'%"></i></div><p class="judge">'+esc(score.distWhy)+'</p></div>'
- +'<div class="barRow"><div class="barHead"><span>芸術点</span><span>'+score.art+' / 40</span></div><div class="bar"><i style="width:'+(score.art*2.5)+'%"></i></div><p class="judge">'+esc(score.artWhy)+'</p></div>'
+ +'<div class="barRow"><div class="barHead"><span>距離点</span><span>'+score.distance+' / 40</span></div><div class="bar"><i style="width:'+(score.distance*2.5)+'%"></i></div><p class="judge">'+esc(score.distWhy)+'</p></div>'
+ +'<div class="barRow"><div class="barHead"><span>芸術点</span><span>'+score.art+' / 30</span></div><div class="bar"><i style="width:'+(score.art*3.33)+'%"></i></div><p class="judge">'+esc(score.artWhy)+'</p></div>'
+ +'<div class="barRow"><div class="barHead"><span>コンテクスト点</span><span>'+(score.context||0)+' / 20</span></div><div class="bar ctx"><i style="width:'+((score.context||0)*5)+'%"></i></div><p class="judge">'+esc(score.ctxWhy||"")+'</p></div>'
  +'<div class="barRow"><div class="barHead"><span>猫点 <span class="catBadge">少しだけ</span></span><span>'+score.cat+' / 10</span></div><div class="bar cat"><i style="width:'+(score.cat*10)+'%"></i></div><p class="judge">'+esc(score.catWhy)+'</p></div></div>';
 }
 function showReveal(){
@@ -264,7 +275,7 @@ function showReveal(){
 function showRevealSolo(){
  var th=THEMES[G.themes[G.round]];
  var sc=scoreLeap(th,G.myText);
- var entry={round:G.round,theme:th.word,texts:[G.myText,null],scores:[sc,{total:0,distance:0,art:0,cat:0}]};
+ var entry={round:G.round,theme:th.word,texts:[G.myText,null],scores:[sc,{total:0,distance:0,art:0,context:0,cat:0}]};
  G.history.push(entry); G.phase="reveal";
  var isLast=G.round>=ROUNDS-1;
  app.innerHTML=header()+scorebar()+'<section class="panel"><p style="text-align:center" class="themeLabel">お題「'+esc(th.word)+'」 結果</p></section>'
@@ -288,7 +299,7 @@ function tryNext(){
 function tryNextGuestWait(){ /* guest waits for host begin */ }
 function showFinal(){
  var sc=totals();
- var rows=G.history.map(function(h){ return '<div class="ansBox"><p class="note">第'+(h.round+1)+'回 お題「'+esc(h.theme)+'」</p><p>『'+esc(h.texts[0]||"")+'』 <b>'+h.scores[0].total+'点</b>'+(h.texts[1]?'<br>『'+esc(h.texts[1])+'』 <b>'+h.scores[1].total+'点</b>':"")+'</p><p class="judge">距離 '+h.scores[0].distance+'＋芸術 '+h.scores[0].art+'＋猫 '+h.scores[0].cat+(h.texts[1]?' ／ 相手：距離 '+h.scores[1].distance+'＋芸術 '+h.scores[1].art+'＋猫 '+h.scores[1].cat:"")+'</p></div>'; }).join("");
+ var rows=G.history.map(function(h){ return '<div class="ansBox"><p class="note">第'+(h.round+1)+'回 お題「'+esc(h.theme)+'」</p><p>『'+esc(h.texts[0]||"")+'』 <b>'+h.scores[0].total+'点</b>'+(h.texts[1]?'<br>『'+esc(h.texts[1])+'』 <b>'+h.scores[1].total+'点</b>':"")+'</p><p class="judge">距離 '+h.scores[0].distance+'＋芸術 '+h.scores[0].art+'＋文脈 '+(h.scores[0].context||0)+'＋猫 '+h.scores[0].cat+(h.texts[1]?' ／ 相手：距離 '+h.scores[1].distance+'＋芸術 '+h.scores[1].art+'＋文脈 '+(h.scores[1].context||0)+'＋猫 '+h.scores[1].cat:"")+'</p></div>'; }).join("");
  var winHtml;
  if(mode==="solo") winHtml="あなたの合計は "+sc[0]+"点でした";
  else if(sc[0]===sc[1]) winHtml="同点です<br>"+esc(G.names[0])+" "+sc[0]+"点 ／ "+esc(G.names[1])+" "+sc[1]+"点";
