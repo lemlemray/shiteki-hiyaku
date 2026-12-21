@@ -104,6 +104,7 @@ function containsAny(text,arr){var hits=[];arr.forEach(function(w){if(text.index
 function scoreLeap(theme, text){
  var t=String(text||"").trim();
  if(!t) return {distance:0,art:0,context:0,cat:0,total:0,distWhy:"何も書かれていません。",artWhy:"文がありません。",ctxWhy:"作品や文化へのつながりは見つかりませんでした。",catWhy:"猫は来ませんでした。",catLevel:0,ctxHits:[]};
+ if(t.indexOf(theme.word)<0) return {distance:0,art:0,context:0,cat:0,total:0,distWhy:"お題の言葉「"+theme.word+"」が入っていないので失格です。",artWhy:"お題の言葉を使うことが制約です。",ctxWhy:"お題の言葉が入っていないため、文脈も数えません。",catWhy:"猫も、お題の言葉がない文には来ませんでした。",catLevel:0,ctxHits:[],farHits:[],nearHits:[],isSimple:false,noTheme:true};
  var len=[...t].length;
  var nearHits=containsAny(t, theme.near||[]);
  var isSimple=false;
@@ -204,7 +205,7 @@ function header(){ return '<p class="kicker">SHITEKI HIYAKU</p><h1>詩的飛躍<
 function scorebar(){ if(!G)return ""; var sc=totals(); return '<section class="scores"><div class="player"><span>'+esc(G.names[0])+(myIndex===0?"（あなた）":"")+'</span><b>'+sc[0]+'</b></div><div class="round">第'+(Math.min(G.round+1,ROUNDS))+'回 / '+ROUNDS+'</div><div class="player"><span>'+esc(G.names[1])+(myIndex===1?"（あなた）":"")+'</span><b>'+sc[1]+'</b></div></section>'; }
 function renderHome(err){
  app.innerHTML=header()
- +'<section class="rule"><b>ルール（これだけです）</b><br>対戦ゲームです。お題が出ます。2人とも、お題から<b>遠くへ飛んだ一文</b>を書きます。アプリが<b>100点満点</b>で採点します（距離点40＋芸術点30＋コンテクスト点20＋猫点10）。5回やって、合計が高い方が勝ちです。<br>例：お題「田んぼ」→「田んぼは広い」は飛んでいないので低く、「1たす1は田んぼの田」は遠くへ飛んでいるので高い、という採点です。</section>'
+ +'<section class="rule"><b>ルール（これだけです）</b><br>対戦ゲームです。お題が出ます。2人とも、お題から<b>遠くへ飛んだ一文</b>を書きます。<b>制約：一文にはお題の言葉を、そのまま必ず入れてください。入っていない文は出せません（失格0点）。</b>アプリが<b>100点満点</b>で採点します（距離点40＋芸術点30＋コンテクスト点20＋猫点10）。5回やって、合計が高い方が勝ちです。<br>例：お題「田んぼ」→「田んぼは広い」は飛んでいないので低く、「1たす1は田んぼの田」は遠くへ飛んでいるので高い、という採点です。</section>'
  +(err?'<p class="err">'+esc(err)+'</p>':"")
  +'<section class="panel"><p style="font-size:20px;margin:4px 0">2台で遊ぶ</p><label for="name">あなたの名前</label><input type="text" id="name" maxlength="10" placeholder="あなた"><button class="btn" id="btn-create">部屋を作る</button><label for="code">相手の部屋コード（4文字）</label><div class="row"><input type="text" id="code" maxlength="4" placeholder="ABCD"><button class="btn ghost" id="btn-join" style="margin:0">部屋に入る</button></div><p class="err" id="home-err"></p></section>'
  +'<section class="panel"><p style="font-size:20px;margin:4px 0">1人で練習する</p><p class="note">相手は要りません。5回書いて、自分の合計点だけが出ます。お題ごとに「飛んだ例」も見られます。</p><button class="btn teal" id="btn-solo">1人で練習する</button></section>'
@@ -237,12 +238,13 @@ function renderWrite(){
  if(!G)return; G.phase="write";
  var th=THEMES[G.themes[G.round]];
  app.innerHTML=header()+scorebar()
- +'<section class="panel themeWrap"><div class="themeLabel">お題</div><div class="theme">'+esc(th.word)+'</div><p class="note">お題から遠くへ飛んだ一文を書いてください。説明ではなく、飛躍です。文学や文化の文脈（雪なら『雪国』のトンネル、など）もコンテクスト点になります。</p></section>'
+ +'<section class="panel themeWrap"><div class="themeLabel">お題</div><div class="theme">'+esc(th.word)+'</div><p class="note">お題の言葉「'+esc(th.word)+'」をそのまま入れて、遠くへ飛んだ一文を書いてください。入っていない文は出せません。説明ではなく、飛躍です。文学や文化の文脈（雪なら『雪国』のトンネル、など）もコンテクスト点になります。</p></section>'
  +'<section class="panel"><label for="mytext">あなたの一文</label><textarea id="mytext" placeholder="ここに一文を書いてください" maxlength="120"></textarea><button class="btn" id="btn-submit">これで出す</button><p class="err" id="werr"></p>'
  +'<div class="example">飛ばない例：「'+esc(th.low)+'」<br>飛んだ例：「'+esc(th.high)+'」</div></section>';
  document.getElementById("btn-submit").onclick=function(){
    var v=document.getElementById("mytext").value.trim();
    if(!v){document.getElementById("werr").textContent="一文を書いてください。"; return;}
+   if(v.indexOf(th.word)<0){document.getElementById("werr").textContent="お題の言葉「"+th.word+"」が入っていません。そのまま入れてから出してください。"; return;}
    G.myText=v;
    if(mode==="solo"){ G.oppText=null; showRevealSolo(); return; }
    send({t:"answer",round:G.round,text:v});
