@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>詩的飛躍ゲーム</title>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+<style>
+:root{--gold:#e8c476;--gold2:#b8913f;--ink:#f7f1de;--muted:#cbbf9f;--bg1:#0b0620;--bg2:#1d1145;--bg3:#3a1454;--panel:rgba(255,255,255,.08);--line:rgba(232,196,118,.45)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg1)}
+body{margin:0;min-height:100svh;color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","MS Mincho",serif;background:radial-gradient(1200px 600px at 20% -10%,#5b2a86 0,transparent 60%),radial-gradient(1000px 500px at 90% 10%,#8a6d1b 0,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2) 45%,var(--bg3));background-attachment:fixed;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(255,255,255,.9) 1px,transparent 1px),radial-gradient(rgba(232,196,118,.8) 1px,transparent 1px);background-size:120px 120px,180px 180px;background-position:0 0,60px 80px;opacity:.14;pointer-events:none}
+#app{width:min(680px,100%);margin:0 auto;padding:26px 16px 48px;position:relative}
+.kicker{letter-spacing:.45em;text-align:center;color:var(--gold);font-size:12px;margin:8px 0}
+h1{font-size:clamp(38px,10vw,58px);text-align:center;margin:4px 0 6px;line-height:1.2;background:linear-gradient(180deg,#fff6d8,#e8c476 55%,#9a7a2e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 0 transparent}
+.sub{text-align:center;color:var(--muted);line-height:1.9;font-size:15px}
+.rule{background:linear-gradient(180deg,rgba(232,196,118,.16),rgba(255,255,255,.06));border:1px solid var(--gold);border-radius:16px;padding:18px 18px;font-size:17px;line-height:2}
+.rule b{color:var(--gold)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0;backdrop-filter:blur(8px)}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
+input[type=text],textarea{width:100%;font-size:19px;padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.35);color:var(--ink);font-family:inherit;line-height:1.7}
+textarea{min-height:96px;resize:vertical}
+.btn{display:block;width:100%;min-height:62px;font-size:19px;font-weight:700;border-radius:12px;border:1px solid var(--gold);background:linear-gradient(180deg,#f0d48a,#b8913f);color:#241a00;padding:13px 16px;margin:10px 0;cursor:pointer;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--gold)}
+.btn.teal{background:linear-gradient(180deg,#8fd8cc,#3f8f83);border-color:#8fd8cc;color:#06231f}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.codebig{font-size:52px;letter-spacing:.3em;text-align:center;color:var(--gold);font-weight:800;padding:10px 0}
+#code{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-size:22px}
+.themeWrap{text-align:center;padding:26px 10px}
+.themeLabel{letter-spacing:.35em;color:var(--muted);font-size:13px}
+.theme{font-size:clamp(44px,12vw,72px);line-height:1.2;margin:10px 0;color:#fff;text-shadow:0 4px 30px rgba(232,196,118,.35)}
+.example{font-size:14px;color:var(--muted);line-height:1.9;text-align:left}
+.example b{color:var(--ink)}
+.scores{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:8px 0 14px}
+.player{border-top:3px solid var(--gold);padding-top:6px;min-width:0}.player:last-child{border-top-color:#8fd8cc;text-align:right}
+.player span{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player b{font-size:32px}
+.round{text-align:center;color:var(--muted);font-size:13px}
+.bigScore{font-size:72px;text-align:center;color:var(--gold);font-weight:900;line-height:1;margin:8px 0}
+.barRow{margin:12px 0}.barHead{display:flex;justify-content:space-between;font-size:15px}
+.bar{height:14px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b8913f,#ffe9a8);width:0;transition:width 1s ease}
+.bar.cat i{background:linear-gradient(90deg,#ff9eb5,#ffd1dc)}
+.ansBox{background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.ansBox .txt{font-size:21px;line-height:1.8;overflow-wrap:anywhere}
+.judge{font-size:15px;line-height:1.9;color:var(--muted)}
+.judge b{color:var(--ink)}
+.win{font-size:28px;text-align:center;line-height:1.6}
+.pulse{width:14px;height:14px;border-radius:50%;background:var(--gold);margin:22px auto;animation:p 1.3s infinite}
+@keyframes p{50%{transform:scale(2);opacity:.3}}
+.err{color:#ff9a9a;font-weight:700;min-height:1.5em}
+.note{color:var(--muted);font-size:13px;line-height:1.8}
+details{color:var(--muted);font-size:14px;line-height:1.9}
+summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:48px;display:flex;align-items:center}
+:focus-visible{outline:3px solid #7ab8ff;outline-offset:2px}
+.catBadge{display:inline-block;border:1px solid #ff9eb5;color:#ffd1dc;border-radius:99px;padding:2px 10px;font-size:13px}
+</style>
+</head>
+<body>
+<main id="app" aria-label="詩的飛躍ゲーム"></main>
+
+<script id="core">
+"use strict";
+var THEMES=[
+ {word:"田んぼ",near:["稲","米","農","畦","田植え","泥","カエル","水田"],high:"1たす1は田んぼの田",low:"田んぼは広い"},
+ {word:"月",near:["夜","空","丸い","星","光る","白い","月明かり"],high:"月は、欠けたパンを宇宙がかじった跡",low:"月は丸い"},
+ {word:"雨",near:["傘","濡れる","雲","しずく","降る","雨音"],high:"雨は、空がタイプミスを消す音",low:"雨が降っている"},
+ {word:"海",near:["波","青い","広い","砂浜","泳ぐ","潮"],high:"海は、地球が忘れた青い手紙",low:"海は広い"},
+ {word:"パン",near:["焼く","小麦","朝ごはん","食べる","香り","バター"],high:"パンは、朝の太陽を四角く切ったもの",low:"パンはおいしい"},
+ {word:"電車",near:["駅","線路","乗る","窓","通勤","切符"],high:"電車は、鉄の鯨が街の夢を運ぶ箱",low:"電車は速い"},
+ {word:"桜",near:["春","花","ピンク","咲く","花見","散る"],high:"桜は、春が一度だけ出すピンクの言い訳",low:"桜はきれい"},
+ {word:"雪",near:["冬","白い","冷たい","降る","雪だるま"],high:"雪は、空から届く白い無言電話",low:"雪は白い"},
+ {word:"本",near:["読む","ページ","文字","図書館","物語"],high:"本は、眠っている人の脳を起こす紙の鍵",low:"本はおもしろい"},
+ {word:"時計",near:["時間","針","音","時報","腕時計"],high:"時計は、死神が爪を切る音を数えている",low:"時計は正確だ"},
+ {word:"手紙",near:["書く","便箋","切手","届く","封筒"],high:"手紙は、言葉が歩いて行く一番遅い旅",low:"手紙を書いた"},
+ {word:"鏡",near:["顔","映る","ガラス","姿"],high:"鏡は、もう一人の私が黙って暮らす湖",low:"鏡はよく映る"},
+ {word:"傘",near:["雨","濡れる","さす","雨の日"],high:"傘は、頭の上に咲く小さな屋根の花",low:"傘は便利だ"},
+ {word:"星",near:["夜","空","光る","星空","流れ星"],high:"星は、宇宙が落とした画鋲の光",low:"星はきれい"},
+ {word:"川",near:["水","流れる","橋","魚","川辺"],high:"川は、大地が書いた長い長い署名",low:"川は流れている"},
+ {word:"窓",near:["ガラス","開ける","外","部屋","風"],high:"窓は、家が世界に開けた目の手術跡",low:"窓は大きい"},
+ {word:"猫",near:["毛","ひげ","しっぽ","鳴く","ペット"],high:"猫は、昼寝の形をした小さな神様",low:"猫はかわいい"},
+ {word:"山",near:["登る","高い","緑","頂上","ハイキング"],high:"山は、地球が肩をすくめた形",low:"山は高い"},
+ {word:"卵",near:["鳥","殻","ゆで卵","朝ごはん","割る"],high:"卵は、まだ生まれていない朝の月",low:"卵は丸い"},
+ {word:"靴",near:["履く","足","歩く","紐","革"],high:"靴は、足が世界と握手するための手袋",low:"靴は新しい"}
+];
+var SIMPLE_ADJ=["広い","大きい","小さい","きれい","美しい","おいしい","速い","高い","丸い","白い","青い","かわいい","便利だ","正確だ","おもしろい","新しい","流れている","降っている"];
+var FAR_DOMAINS=[
+ {name:"算数・数",words:["1","2","3","4","5","6","7","8","9","0","一","二","三","たす","ひく","かける","わる","イコール","計算","算数","数","足し算","引き算","＋","=","×"]},
+ {name:"文字・形",words:["字","漢字","形","四角","画","部首","偏","解体","バラバラ","署名","タイプミス"]},
+ {name:"宇宙・科学",words:["宇宙","銀河","原子","分子","電子","実験","重力","光年","地球","月面","科学"]},
+ {name:"音楽・音",words:["ジャズ","ピアノ","ギター","メロディ","歌","リズム","音色"]},
+ {name:"夢・心",words:["夢","脳","心臓","眠っている","神様","死神","魂","記憶"]},
+ {name:"旅・手紙",words:["旅","歩いて","運ぶ","届く","鍵","湖","鯨"]},
+ {name:"食べ物違い",words:["パン","バター","ケーキ","塩","砂糖","スープ"]}
+];
+var CAT_WORDS=["猫","ねこ","にゃ","肉球","しっぽ","ひげ","昼寝","ひなた","日向","魚","さかな","毛糸","箱","膝","ごろごろ","ふわ","ミルク","かつお","またたび","窓辺","丸くなる"];
+var SENSE_WORDS=["音","香り","光","影","冷た","温か","柔らか","痛","眠","笑","泣","匂い","味","手触り"];
+var METAPHOR=["みたい","ように","まるで","のような","として","の形","の跡","の鍵","の旅"];
+function hashStr(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31 + s.charCodeAt(i))|0;}return Math.abs(h);}
+function containsAny(text,arr){var hits=[];arr.forEach(function(w){if(text.indexOf(w)>=0)hits.push(w);});return hits;}
+function scoreLeap(theme, text){
+ var t=String(text||"").trim();
+ if(!t) return {distance:0,art:0,cat:0,total:0,distWhy:"何も書かれていません。",artWhy:"文がありません。",catWhy:"猫は来ませんでした。",catLevel:0};
+ var len=[...t].length;
+ var nearHits=containsAny(t, theme.near||[]);
+ var isSimple=false;
+ SIMPLE_ADJ.forEach(function(a){ if(t===theme.word+"は"+a || t===theme.word+"は"+a+"。" || t.replace(/。$/,"")===theme.word+"は"+a) isSimple=true; });
+ if(len<=8 && nearHits.length>=0 && t.indexOf(theme.word)===0 && SIMPLE_ADJ.some(function(a){return t.indexOf(a)>=0;})) isSimple=true;
+ // DISTANCE 0-50
+ var dist=8;
+ var farHits=[];
+ FAR_DOMAINS.forEach(function(d){ var words=d.words.filter(function(w){return theme.word.indexOf(w)<0 && w.indexOf(theme.word)<0;}); var h=containsAny(t,words); if(h.length){ farHits.push(d.name); dist+=9; } });
+ // kanji decomposition bonus: theme first kanji alone used separately e.g. 田んぼの田
+ var firstChar=[...theme.word][0];
+ // count occurrences of firstChar beyond the theme word itself
+ var themeCount=t.split(theme.word).length-1;
+ var rest=t.replaceAll(theme.word,"");
+ if(rest.indexOf(firstChar)>=0) dist+=9;
+ if(/[A-Za-z]/.test(t)) dist+=6;
+ if(/[ァ-ヶー]{3,}/.test(t)) dist+=3;
+ // uniqueness
+ var uniq=new Set([...t]).size;
+ dist+=Math.min(8, Math.floor(uniq/3));
+ // length helps leap
+ if(len>=10) dist+=4; if(len>=18) dist+=3;
+ // penalties
+ dist-= nearHits.length*3;
+ if(isSimple) dist-=10;
+ if(themeCount>=2 && len<12) dist-=4;
+ if(len<=8 && farHits.length===0) dist=Math.min(dist,5);
+ dist=Math.max(0,Math.min(50,Math.round(dist)));
+ // ART 0-40
+ var art=6;
+ if(len>=10 && len<=30) art+=10; else if(len>=7 && len<=40) art+=6; else art+=2;
+ var metaHits=containsAny(t,METAPHOR); art+=Math.min(6, metaHits.length*3+ (metaHits.length?2:0));
+ var senseHits=containsAny(t,SENSE_WORDS); art+=Math.min(6, senseHits.length*2);
+ // concrete chunks
+ var chunks=t.match(/[一-龠々]{2,}|[ァ-ヶー]{2,}|[a-zA-Z0-9]+/g)||[];
+ var uniqChunks=new Set(chunks).size; art+=Math.min(8, uniqChunks*2);
+ if(/[、。]/.test(t)) art+=2;
+ if(!isSimple) art+=4; else art-=4;
+ if(len<=8 && farHits.length===0 && metaHits.length===0) art=Math.min(art,8);
+ // noun ending (taigen-dome)
+ if(/[一-龠々ァ-ヶa-zA-Z0-9]$/.test(t.replace(/。$/,""))) art+=2;
+ art=Math.max(0,Math.min(40,Math.round(art)));
+ // CAT 0-10
+ var catHits=containsAny(t,CAT_WORDS);
+ var whimsy=hashStr(t+theme.word)%4; // 0-3 cat caprice
+ var cat=Math.min(10, Math.min(7, catHits.length*3) + whimsy + (t.indexOf("猫")>=0?1:0));
+ if(theme.word==="猫" && catHits.length===0) cat=Math.min(cat,3+whimsy);
+ cat=Math.max(0,Math.min(10,cat));
+ var total=dist+art+cat;
+ var distWhy, artWhy, catWhy;
+ if(isSimple) distWhy="お題をそのまま説明しただけで、遠くへ行っていません。";
+ else if(dist>=38) distWhy="お題から遠い世界（"+(farHits.length?farHits.join("・"):"意外な言葉")+"）まで飛んでいます。";
+ else if(dist>=24) distWhy="お題からある程度離れた言葉を使っています。";
+ else distWhy="お題の近くの言葉が多く、飛躍は小さめです。";
+ if(art>=30) artWhy="言葉の組み合わせとリズムに工夫があり、映像が立ち上がります。";
+ else if(art>=18) artWhy="言い回しに工夫はありますが、もう一押しで映像が強くなります。";
+ else artWhy="短く単調で、言い回しの工夫がまだ少ないです。";
+ if(cat>=8) catWhy="猫が膝に乗りました。とても気に入ったようです。";
+ else if(cat>=5) catWhy="猫が耳を動かしました。気になっています。";
+ else if(cat>=3) catWhy="猫がちらりと見ました。";
+ else catWhy="猫はそっぽを向きました。";
+ return {distance:dist,art:art,cat:cat,total:total,distWhy:distWhy,artWhy:artWhy,catWhy:catWhy,catLevel:cat,farHits:farHits,nearHits:nearHits,isSimple:isSimple};
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={THEMES:THEMES,scoreLeap:scoreLeap};}
+</script>
+
+<script>
+"use strict";
+function $(s){return document.querySelector(s);}
+var app=document.getElementById("app");
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function clampName(s){return String(s||"").trim().slice(0,10)||"あなた";}
+var ROUNDS=5;
+var myId=sessionStorage.getItem("hiyaku-id"); if(!myId){myId=Math.random().toString(36).slice(2,10);sessionStorage.setItem("hiyaku-id",myId);}
+var mode=null,myIndex=0,myName="あなた",guestName="",roomCode="",started=false;
+var clients=[],ntfyES=null,msgCounter=0,seenMsg={};
+var G=null;
+function mqttTopic(){return "shimazu/hiyaku/v1/"+roomCode;}
+function ntfyTopic(){return "shimazu-hiyaku-"+roomCode;}
+function send(obj){ if(!roomCode||mode==="solo")return; var m={};for(var k in obj)m[k]=obj[k]; m.mid=myId+"-"+(++msgCounter)+"-"+Math.random().toString(36).slice(2,7); m.from=myId; var payload=JSON.stringify(m); clients.forEach(function(c){if(c.connected)try{c.publish(mqttTopic(),payload);}catch(e){}}); try{fetch("https://ntfy.sh/"+ntfyTopic(),{method:"POST",body:payload,keepalive:true}).catch(function(){});}catch(e){} }
+function receiveRaw(m){ if(!m||m.from===myId)return; if(m.mid){if(seenMsg[m.mid])return; seenMsg[m.mid]=1;} handleMessage(m); }
+function connect(onReady,onFail){ var ready=false; var fail=setTimeout(function(){if(!ready)onFail();},12000); function mark(){if(ready)return;ready=true;clearTimeout(fail);onReady(); if(mode==="guest"&&!started){send({t:"join",name:myName}); startJoinRetry();} if(mode==="host"&&!started)send({t:"hostwait"}); } try{ ntfyES=new EventSource("https://ntfy.sh/"+ntfyTopic()+"/sse"); ntfyES.onopen=mark; ntfyES.onmessage=function(ev){try{var o=JSON.parse(ev.data); if(o.event==="message"&&o.message)receiveRaw(JSON.parse(o.message));}catch(e){}}; ntfyES.onerror=function(){}; }catch(e){} if(typeof mqtt==="undefined")return; ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt","wss://test.mosquitto.org:8081/mqtt"].forEach(function(url){ try{ var c=mqtt.connect(url,{clientId:"hy-"+myId+"-"+Math.random().toString(36).slice(2,6),connectTimeout:8000,reconnectPeriod:3000}); clients.push(c); c.on("connect",function(){c.subscribe(mqttTopic(),function(){mark();});}); c.on("message",function(tp,p){try{receiveRaw(JSON.parse(p.toString()));}catch(e){}}); c.on("error",function(){});}catch(e){} }); }
+var joinTimer=null; function startJoinRetry(){clearInterval(joinTimer); joinTimer=setInterval(function(){if(mode==="guest"&&!started)send({t:"join",name:myName}); else clearInterval(joinTimer);},2500);}
+function cleanup(){clearInterval(joinTimer); clients.forEach(function(c){try{c.end(true);}catch(e){}}); clients=[]; seenMsg={}; if(ntfyES){try{ntfyES.close();}catch(e){} ntfyES=null;} started=false; }
+function newGame(names,themeIdxs){ return {names:names, themes:themeIdxs, round:0, phase:"write", myText:null, oppText:null, history:[], myNext:false, oppNext:false}; }
+function pickThemes(){ var idxs=THEMES.map(function(_,i){return i;}); for(var i=idxs.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=idxs[i]; idxs[i]=idxs[j]; idxs[j]=t;} return idxs.slice(0,ROUNDS); }
+function totals(){ var t=[0,0]; if(!G)return t; G.history.forEach(function(h){ t[0]+=h.scores[0].total; t[1]+=h.scores[1].total;}); return t; }
+function header(){ return '<p class="kicker">SHITEKI HIYAKU</p><h1>詩的飛躍</h1><p class="sub">お題から、遠くへ飛ぶほど美しい。</p>'; }
+function scorebar(){ if(!G)return ""; var sc=totals(); return '<section class="scores"><div class="player"><span>'+esc(G.names[0])+(myIndex===0?"（あなた）":"")+'</span><b>'+sc[0]+'</b></div><div class="round">第'+(Math.min(G.round+1,ROUNDS))+'回 / '+ROUNDS+'</div><div class="player"><span>'+esc(G.names[1])+(myIndex===1?"（あなた）":"")+'</span><b>'+sc[1]+'</b></div></section>'; }
+function renderHome(err){
+ app.innerHTML=header()
+ +'<section class="rule"><b>ルール（これだけです）</b><br>対戦ゲームです。お題が出ます。2人とも、お題から<b>遠くへ飛んだ一文</b>を書きます。アプリが<b>100点満点</b>で採点します（距離点50＋芸術点40＋猫点10）。5回やって、合計が高い方が勝ちです。<br>例：お題「田んぼ」→「田んぼは広い」は飛んでいないので低く、「1たす1は田んぼの田」は遠くへ飛んでいるので高い、という採点です。</section>'
+ +(err?'<p class="err">'+esc(err)+'</p>':"")
+ +'<section class="panel"><p style="font-size:20px;margin:4px 0">2台で遊ぶ</p><label for="name">あなたの名前</label><input type="text" id="name" maxlength="10" placeholder="あなた"><button class="btn" id="btn-create">部屋を作る</button><label for="code">相手の部屋コード（4文字）</label><div class="row"><input type="text" id="code" maxlength="4" placeholder="ABCD"><button class="btn ghost" id="btn-join" style="margin:0">部屋に入る</button></div><p class="err" id="home-err"></p></section>'
+ +'<section class="panel"><p style="font-size:20px;margin:4px 0">1人で練習する</p><p class="note">相手は要りません。5回書いて、自分の合計点だけが出ます。お題ごとに「飛んだ例」も見られます。</p><button class="btn teal" id="btn-solo">1人で練習する</button></section>'
+ +'<details><summary>点の数え方</summary><p><b>距離点（50点）</b>：お題の近くの言葉ばかりだと低く、算数・文字の形・宇宙・夢など遠い世界へ行くほど高い。<b>芸術点（40点）</b>：長さのリズム、たとえ、感覚の言葉、具体的な映像。<b>猫点（10点・少しだけ）</b>：猫が好みそうな言葉（昼寝、ひなた、魚、ふわふわ等）があると上がりますが、猫は気まぐれなので少し運も入ります。</p></details>';
+ document.getElementById("btn-create").onclick=function(){startOnline("host");};
+ document.getElementById("btn-join").onclick=function(){startOnline("guest");};
+ document.getElementById("btn-solo").onclick=function(){ myName=clampName((document.getElementById("name")||{}).value); mode="solo"; myIndex=0; G=newGame([myName,"練習"],pickThemes()); renderWrite(); };
+ var roomParam=(new URLSearchParams(location.search).get("room")||"").toUpperCase().slice(0,4); if(roomParam){var c=document.getElementById("code"); if(c)c.value=roomParam;}
+}
+function makeCode(){var s="ABCDEFGHJKMNPQRSTUVWXYZ23456789",o=""; for(var i=0;i<4;i++)o+=s[Math.floor(Math.random()*s.length)]; return o;}
+function startOnline(m){ myName=clampName(document.getElementById("name").value); mode=m; myIndex=m==="host"?0:1; roomCode=m==="host"?makeCode():(document.getElementById("code").value.trim().toUpperCase()); if(m==="guest"&&roomCode.length!==4){document.getElementById("home-err").textContent="4文字の部屋コードを入れてください。"; return;} app.innerHTML=header()+'<section class="panel"><p style="text-align:center;font-size:20px">接続しています</p><div class="pulse"></div></section>'; connect(function(){ if(mode==="host")renderWaiting(); else app.innerHTML=header()+'<section class="panel"><p style="text-align:center;font-size:20px">相手を待っています</p><div class="pulse"></div><p class="note" style="text-align:center">部屋 '+esc(roomCode)+' に入りました。始まるまでお待ちください。</p></section>'; }, function(){cleanup(); mode=null; renderHome("接続できませんでした。電波のよい場所でもう一度どうぞ。");}); }
+function renderWaiting(){ app.innerHTML=header()+'<section class="panel"><p style="text-align:center;font-size:20px">相手を待っています</p><p style="text-align:center">部屋コードは</p><div class="codebig">'+esc(roomCode)+'</div><p class="note" style="text-align:center">もう1台でこのページを開き、このコードを入れてもらってください。相手が入ると自動で始まります。</p><div class="pulse"></div><div class="row"><button class="btn ghost" id="btn-copy">招待リンクをコピー</button><button class="btn ghost" id="btn-cancel">やめる</button></div><p class="note" id="copied" style="text-align:center"></p></section>'; document.getElementById("btn-copy").onclick=function(){var url=location.origin+location.pathname+"?room="+roomCode; if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){document.getElementById("copied").textContent="コピーしました。";}); else document.getElementById("copied").textContent=url;}; document.getElementById("btn-cancel").onclick=function(){cleanup(); mode=null; renderHome();}; }
+function handleMessage(m){
+ if(mode==="host"){
+   if(m.t==="join"){ if(started)return; guestName=clampName(m.name); started=true; var th=pickThemes(); G=newGame([myName,guestName],th); send({t:"start",names:G.names,themes:th}); renderWrite(); return; }
+   if(!started||!G)return;
+   if(m.t==="answer"&&m.round===G.round){ G.oppText=m.text; tryReveal(); }
+   if(m.t==="next"&&m.round===G.round){ G.oppNext=true; tryNext(); }
+   if(m.t==="rematch"){ G=newGame([myName,guestName],pickThemes()); send({t:"start",names:G.names,themes:G.themes}); renderWrite(); }
+ } else if(mode==="guest"){
+   if(m.t==="hostwait"&&!started){ send({t:"join",name:myName}); return; }
+   if(m.t==="start"){ started=true; G=newGame(m.names,m.themes); renderWrite(); return; }
+   if(!G)return;
+   if(m.t==="answer"&&m.round===G.round){ G.oppText=m.text; tryReveal(); }
+   if(m.t==="next"&&m.round===G.round){ G.oppNext=true; tryNext(); }
+   if(m.t==="begin"&&typeof m.round==="number"){ G.round=m.round; G.phase="write"; G.myText=null; G.oppText=null; G.myNext=false; G.oppNext=false; renderWrite(); }
+ }
+}
+function renderWrite(){
+ if(!G)return; G.phase="write";
+ var th=THEMES[G.themes[G.round]];
+ app.innerHTML=header()+scorebar()
+ +'<section class="panel themeWrap"><div class="themeLabel">お題</div><div class="theme">'+esc(th.word)+'</div><p class="note">お題から遠くへ飛んだ一文を書いてください。説明ではなく、飛躍です。</p></section>'
+ +'<section class="panel"><label for="mytext">あなたの一文</label><textarea id="mytext" placeholder="ここに一文を書いてください" maxlength="120"></textarea><button class="btn" id="btn-submit">これで出す</button><p class="err" id="werr"></p>'
+ +'<div class="example">飛ばない例：「'+esc(th.low)+'」<br>飛んだ例：「'+esc(th.high)+'」</div></section>';
+ document.getElementById("btn-submit").onclick=function(){
+   var v=document.getElementById("mytext").value.trim();
+   if(!v){document.getElementById("werr").textContent="一文を書いてください。"; return;}
+   G.myText=v;
+   if(mode==="solo"){ G.oppText=null; showRevealSolo(); return; }
+   send({t:"answer",round:G.round,text:v});
+   if(G.oppText) tryReveal(); else renderWaitOpp();
+ };
+}
+function renderWaitOpp(){ app.innerHTML=header()+scorebar()+'<section class="panel"><p style="text-align:center;font-size:20px">送りました</p><p class="note" style="text-align:center">相手の一文を待っています。</p><div class="pulse"></div><div class="ansBox"><p class="note">あなたの文</p><p class="txt">『'+esc(G.myText)+'』</p></div></section>'; }
+function tryReveal(){ if(G&&G.myText&&G.oppText) showReveal(); }
+function scoreCard(name,text,score,isMe){
+ return '<div class="ansBox"><p class="note">'+esc(name)+(isMe?"（あなた）":"")+'</p><p class="txt">『'+esc(text)+'』</p><div class="bigScore">'+score.total+'<span style="font-size:20px">点</span></div>'
+ +'<div class="barRow"><div class="barHead"><span>距離点</span><span>'+score.distance+' / 50</span></div><div class="bar"><i style="width:'+(score.distance*2)+'%"></i></div><p class="judge">'+esc(score.distWhy)+'</p></div>'
+ +'<div class="barRow"><div class="barHead"><span>芸術点</span><span>'+score.art+' / 40</span></div><div class="bar"><i style="width:'+(score.art*2.5)+'%"></i></div><p class="judge">'+esc(score.artWhy)+'</p></div>'
+ +'<div class="barRow"><div class="barHead"><span>猫点 <span class="catBadge">少しだけ</span></span><span>'+score.cat+' / 10</span></div><div class="bar cat"><i style="width:'+(score.cat*10)+'%"></i></div><p class="judge">'+esc(score.catWhy)+'</p></div></div>';
+}
+function showReveal(){
+ var th=THEMES[G.themes[G.round]];
+ var s0text=myIndex===0?G.myText:G.oppText, s1text=myIndex===0?G.oppText:G.myText;
+ var sc0=scoreLeap(th,s0text), sc1=scoreLeap(th,s1text);
+ var entry={round:G.round,theme:th.word,texts:[s0text,s1text],scores:[sc0,sc1]};
+ if(!G.history.some(function(h){return h.round===entry.round;})) G.history.push(entry);
+ G.phase="reveal"; G.myNext=false; G.oppNext=false;
+ var winner=sc0.total===sc1.total?"同点です":(sc0.total>sc1.total?G.names[0]+"さんの勝ち":G.names[1]+"さんの勝ち");
+ var isLast=G.round>=ROUNDS-1;
+ app.innerHTML=header()+scorebar()+'<section class="panel"><p style="text-align:center" class="themeLabel">お題「'+esc(th.word)+'」 結果</p><p class="win">'+esc(winner)+'</p></section>'
+ +scoreCard(G.names[0],s0text,sc0,myIndex===0)+scoreCard(G.names[1],s1text,sc1,myIndex===1)
+ +'<button class="btn" id="btn-next">'+(isLast?"最終結果を見る":"次のお題へ")+'</button>';
+ document.getElementById("btn-next").onclick=requestNext;
+}
+function showRevealSolo(){
+ var th=THEMES[G.themes[G.round]];
+ var sc=scoreLeap(th,G.myText);
+ var entry={round:G.round,theme:th.word,texts:[G.myText,null],scores:[sc,{total:0,distance:0,art:0,cat:0}]};
+ G.history.push(entry); G.phase="reveal";
+ var isLast=G.round>=ROUNDS-1;
+ app.innerHTML=header()+scorebar()+'<section class="panel"><p style="text-align:center" class="themeLabel">お題「'+esc(th.word)+'」 結果</p></section>'
+ +scoreCard(G.names[0],G.myText,sc,true)
+ +'<section class="panel"><p class="note">飛んだ例（参考）</p><p style="font-size:18px">『'+esc(th.high)+'』</p><p class="note">参考点：'+scoreLeap(th,th.high).total+'点 ／ 飛ばない例「'+esc(th.low)+'」は '+scoreLeap(th,th.low).total+'点です。</p></section>'
+ +'<button class="btn" id="btn-next">'+(isLast?"最終結果を見る":"次のお題へ")+'</button>';
+ document.getElementById("btn-next").onclick=function(){ if(isLast)showFinal(); else {G.round++; G.myText=null; renderWrite();} };
+}
+function requestNext(){
+ if(mode==="solo")return;
+ if(G.round>=ROUNDS-1){ showFinal(); return; }
+ G.myNext=true; send({t:"next",round:G.round});
+ // host decides when both ready
+ if(mode==="host") tryNext(); else { app.innerHTML=header()+scorebar()+'<section class="panel"><p style="text-align:center;font-size:20px">次のお題を待っています</p><div class="pulse"></div></section>'; if(G.oppNext) tryNextGuestWait(); }
+}
+function tryNext(){
+ if(!G||!G.myNext||!G.oppNext)return;
+ if(G.round>=ROUNDS-1){showFinal(); return;}
+ var nr=G.round+1; send({t:"begin",round:nr}); G.round=nr; G.phase="write"; G.myText=null; G.oppText=null; G.myNext=false; G.oppNext=false; renderWrite();
+}
+function tryNextGuestWait(){ /* guest waits for host begin */ }
+function showFinal(){
+ var sc=totals();
+ var rows=G.history.map(function(h){ return '<div class="ansBox"><p class="note">第'+(h.round+1)+'回 お題「'+esc(h.theme)+'」</p><p>『'+esc(h.texts[0]||"")+'』 <b>'+h.scores[0].total+'点</b>'+(h.texts[1]?'<br>『'+esc(h.texts[1])+'』 <b>'+h.scores[1].total+'点</b>':"")+'</p><p class="judge">距離 '+h.scores[0].distance+'＋芸術 '+h.scores[0].art+'＋猫 '+h.scores[0].cat+(h.texts[1]?' ／ 相手：距離 '+h.scores[1].distance+'＋芸術 '+h.scores[1].art+'＋猫 '+h.scores[1].cat:"")+'</p></div>'; }).join("");
+ var winHtml;
+ if(mode==="solo") winHtml="あなたの合計は "+sc[0]+"点でした";
+ else if(sc[0]===sc[1]) winHtml="同点です<br>"+esc(G.names[0])+" "+sc[0]+"点 ／ "+esc(G.names[1])+" "+sc[1]+"点";
+ else { var w=sc[0]>sc[1]?0:1; winHtml=esc(G.names[w])+"さんの勝ち<br>"+esc(G.names[0])+" "+sc[0]+"点 ／ "+esc(G.names[1])+" "+sc[1]+"点"; }
+ app.innerHTML=header()+'<section class="panel"><p class="win">'+winHtml+'</p></section>'+rows+'<button class="btn" id="btn-again">もう一度</button><button class="btn ghost" id="btn-home">最初に戻る</button>';
+ document.getElementById("btn-home").onclick=function(){cleanup(); mode=null; G=null; renderHome();};
+ document.getElementById("btn-again").onclick=function(){ if(mode==="solo"){G=newGame([myName,"練習"],pickThemes()); renderWrite();} else if(mode==="host"){G=newGame([myName,guestName],pickThemes()); send({t:"start",names:G.names,themes:G.themes}); renderWrite();} else if(mode==="guest"){send({t:"rematch"}); app.innerHTML=header()+'<section class="panel"><p style="text-align:center">もう一度を送りました。待っています。</p><div class="pulse"></div></section>';} };
+}
+renderHome();
+if(new URLSearchParams(location.search).get("test")==="1"){ window.__hiyaku={scoreLeap:scoreLeap,THEMES:THEMES}; }
+</script>
+</body>
+</html>
