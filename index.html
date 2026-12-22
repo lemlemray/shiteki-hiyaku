@@ -85,6 +85,14 @@ summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:48px;display:
 .awardRow .val{margin-left:auto;color:var(--gold);font-weight:800;white-space:nowrap}
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .cert{background:linear-gradient(180deg,#fffaf0,#f7ecd2);color:#3a2a08;border:6px double #b8913f;border-radius:8px;padding:26px 20px;text-align:center;margin:16px 0}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.statCard{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,130,.35);border-radius:12px;padding:12px;text-align:center}
+.statCard .num{font-size:26px;font-weight:800;color:#ffe9a8}
+.statCard .lab{font-size:12px;opacity:.85}
+.titleGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.tcard{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px;font-size:14px;opacity:.55}
+.tcard.got{opacity:1;border-color:#ffd700;background:linear-gradient(160deg,rgba(255,215,0,.16),rgba(255,215,0,.03));color:#ffe9a8;font-weight:700}
+.tcard .cond{display:block;font-size:11px;font-weight:400;opacity:.8;margin-top:2px}
 .cert h3{font-size:30px;letter-spacing:.6em;margin:4px 0 12px;color:#3a2a08}
 .cert .cname{font-size:26px;font-weight:900;border-bottom:1px solid #b8913f;display:inline-block;padding:0 18px 4px}
 .cert p{line-height:2;font-size:15px}
@@ -199,6 +207,48 @@ function $(s){return document.querySelector(s);}
 var app=document.getElementById("app");
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}
 function srcListHtml(){ return THEMES.map(function(th){ return "<b>"+esc(th.word)+"</b>："+((th.works&&th.works.length)?th.works.map(function(w){return esc(w.name);}).join("、"):esc(th.ctxName||"")); }).join("<br>"); }
+
+function loadStats(){ try{ var s=JSON.parse(localStorage.getItem("sh_stats_v1")||"null"); if(s&&typeof s.games==="number") return s; }catch(e){} return {games:0,vsGames:0,vsWins:0,vsLosses:0,vsDraws:0,rounds:0,sum:0,sumD:0,sumA:0,sumC:0,sumCat:0,bestGame:0,best:{total:{v:0},distance:{v:0},art:{v:0},context:{v:0},cat:{v:0}}}; }
+function saveStats(s){ try{ localStorage.setItem("sh_stats_v1",JSON.stringify(s)); }catch(e){} }
+function rateOf(s){ if(!s.rounds) return ".000"; var r=(s.sum/s.rounds/100).toFixed(3); return r.charAt(0)==="0"?r.slice(1):r; }
+function recordRound(themeWord,text,sc){ var s=loadStats(); s.rounds++; s.sum+=sc.total; s.sumD+=sc.distance; s.sumA+=sc.art; s.sumC+=sc.context; s.sumCat+=sc.cat; var d=new Date().toLocaleDateString("ja-JP"); [["total","total"],["distance","distance"],["art","art"],["context","context"],["cat","cat"]].forEach(function(pr){ if(sc[pr[1]]>(s.best[pr[0]].v||0)) s.best[pr[0]]={v:sc[pr[1]],text:text,theme:themeWord,date:d}; }); saveStats(s); }
+function recordGame(total,isVS,result){ var s=loadStats(); s.games++; if(total>s.bestGame)s.bestGame=total; if(isVS){ s.vsGames++; if(result==="win")s.vsWins++; else if(result==="loss")s.vsLosses++; else s.vsDraws++; } saveStats(s); }
+function statTitles(s){ var avg=s.rounds?s.sum/s.rounds:0; return [
+ {name:"首位詩人",got:(s.rounds>=10&&avg>=50),cond:"10文以上で打率.500以上（現在 "+s.rounds+"文・打率"+rateOf(s)+"）"},
+ {name:"特大飛躍",got:((s.best.total.v||0)>=85),cond:"一文で85点以上（最高 "+(s.best.total.v||0)+"点）"},
+ {name:"満塁詩人",got:((s.best.total.v||0)>=95),cond:"一文で95点以上（最高 "+(s.best.total.v||0)+"点）"},
+ {name:"距離王",got:((s.best.distance.v||0)>=40),cond:"距離点40点満点（最高 "+(s.best.distance.v||0)+"点）"},
+ {name:"芸術王",got:((s.best.art.v||0)>=30),cond:"芸術点30点満点（最高 "+(s.best.art.v||0)+"点）"},
+ {name:"文脈王",got:((s.best.context.v||0)>=20),cond:"コンテクスト点20点満点（最高 "+(s.best.context.v||0)+"点）"},
+ {name:"猫王",got:((s.best.cat.v||0)>=10),cond:"猫点10点満点（最高 "+(s.best.cat.v||0)+"点）"},
+ {name:"勝利の星",got:(s.vsWins>=1),cond:"2台対戦で勝利（現在 "+s.vsWins+"勝）"},
+ {name:"皆勤詩人",got:(s.games>=10),cond:"通算10試合（現在 "+s.games+"試合）"}
+]; }
+function renderStats(){
+ var s=loadStats();
+ var avg=function(x){ return s.rounds?(x/s.rounds).toFixed(1):"0.0"; };
+ var titles=statTitles(s).map(function(t){ return '<div class="tcard'+(t.got?" got":"")+'">'+esc(t.name)+'<span class="cond">'+(t.got?"獲得！":esc(t.cond))+'</span></div>'; }).join("");
+ function bestRow(lab,k,max){ var b=s.best[k]||{v:0}; return '<div class="barRow"><div class="barHead"><span>'+lab+'</span><span>'+(b.v||0)+' / '+max+'</span></div>'+(b.text?'<p class="judge">『'+esc(b.text)+'』（お題「'+esc(b.theme||"")+'」'+(b.date?'・'+esc(b.date):"")+'）</p>':'<p class="judge">まだ記録がありません。</p>')+'</div>'; }
+ app.innerHTML=header()
+ +'<section class="panel"><p style="font-size:22px;margin:4px 0;text-align:center">記録室</p><p class="note" style="text-align:center">この端末に保存された、あなたの通算成績です。野球でいえば個人成績とタイトル争いです。</p>'
+ +'<div class="statGrid">'
+ +'<div class="statCard"><div class="num">'+s.games+'</div><div class="lab">試合数（ゲーム）</div></div>'
+ +'<div class="statCard"><div class="num">'+s.rounds+'</div><div class="lab">詠んだ文の数</div></div>'
+ +'<div class="statCard"><div class="num">'+rateOf(s)+'</div><div class="lab">打率（一文の平均÷100）</div></div>'
+ +'<div class="statCard"><div class="num">'+s.sum+'</div><div class="lab">通算得点</div></div>'
+ +'<div class="statCard"><div class="num">'+s.bestGame+'</div><div class="lab">最高試合得点（500点満点）</div></div>'
+ +'<div class="statCard"><div class="num">'+s.vsWins+'勝 '+s.vsLosses+'敗 '+s.vsDraws+'分</div><div class="lab">2台対戦の戦績（'+s.vsGames+'試合）</div></div>'
+ +'</div></section>'
+ +'<section class="panel"><p style="font-size:18px;margin:4px 0">タイトル</p><div class="titleGrid">'+titles+'</div></section>'
+ +'<section class="panel"><p style="font-size:18px;margin:4px 0">最高の一文</p>'+(s.best.total.text?'<p style="font-size:19px">『'+esc(s.best.total.text)+'』</p><p class="note">'+(s.best.total.v||0)+'点（お題「'+esc(s.best.total.theme||"")+'」'+(s.best.total.date?'・'+esc(s.best.total.date):"")+'）</p>':'<p class="note">まだ記録がありません。まず1試合どうぞ。</p>')+'</section>'
+ +'<section class="panel"><p style="font-size:18px;margin:4px 0">部門別ベスト</p>'
+ +bestRow("距離点","distance",40)+bestRow("芸術点","art",30)+bestRow("コンテクスト点","context",20)+bestRow("猫点","cat",10)
+ +'</section>'
+ +'<section class="panel"><p style="font-size:18px;margin:4px 0">部門別・一文平均</p><p class="note">距離 '+avg(s.sumD)+' ／ 芸術 '+avg(s.sumA)+' ／ コンテクスト '+avg(s.sumC)+' ／ 猫 '+avg(s.sumCat)+'</p></section>'
+ +'<div class="row"><button class="btn" id="btn-back">最初に戻る</button><button class="btn ghost" id="btn-wipe">記録を消す</button></div>';
+ document.getElementById("btn-back").onclick=function(){ renderHome(); };
+ document.getElementById("btn-wipe").onclick=function(){ if(confirm("記録をすべて消しますか？")){ try{localStorage.removeItem("sh_stats_v1");}catch(e){} renderStats(); } };
+}
 function hintOf(th){ return (th.works&&th.works.length)?th.works.map(function(w){return w.name;}).join("、"):(th.ctxName||""); }[c];});}
 function clampName(s){return String(s||"").trim().slice(0,10)||"あなた";}
 var ROUNDS=5;
@@ -224,9 +274,11 @@ function renderHome(err){
  +(err?'<p class="err">'+esc(err)+'</p>':"")
  +'<section class="panel"><p style="font-size:20px;margin:4px 0">2台で遊ぶ</p><label for="name">あなたの名前</label><input type="text" id="name" maxlength="10" placeholder="あなた"><button class="btn" id="btn-create">部屋を作る</button><label for="code">相手の部屋コード（4文字）</label><div class="row"><input type="text" id="code" maxlength="4" placeholder="ABCD"><button class="btn ghost" id="btn-join" style="margin:0">部屋に入る</button></div><p class="err" id="home-err"></p></section>'
  +'<section class="panel"><p style="font-size:20px;margin:4px 0">1人で練習する</p><p class="note">相手は要りません。5回書いて、自分の合計点だけが出ます。お題ごとに「飛んだ例」も見られます。</p><button class="btn teal" id="btn-solo">1人で練習する</button></section>'
+ +'<section class="panel"><p style="font-size:20px;margin:4px 0">記録室</p><p class="note">あなたの通算成績がこの端末に保存されます。試合数・打率・最高の一文・部門別ベストと、野球のタイトルのような詩のタイトル（首位詩人・文脈王・猫王など）が見られます。</p><button class="btn ghost" id="btn-stats">記録室（統計）を見る</button></section>'
  +'<details><summary>点の数え方</summary><p><b>距離点（40点）</b>：お題の近くの言葉ばかりだと低く、算数・文字の形・宇宙・夢など遠い世界へ行くほど高い。<b>芸術点（30点）</b>：長さのリズム、たとえ、感覚の言葉、具体的な映像。<b>コンテクスト点（20点）</b>：お題にまつわる名作の文脈をつかむと高い。もとにしているのは、青空文庫で読める名作の本文と、世界の名作・現代の名作です。固有名詞（登場人物・地名・作者名）でも、名場面の言葉だけでも効きます。例：お題「雪」でトンネルを抜ければ川端康成『雪国』、お題「本」でエンデ『はてしない物語』のバスチアン、お題「サラダ」で俵万智『サラダ記念日』、お題「猫」で漱石『吾輩は猫である』の苦沙弥先生。お題は全51種で、前回出たお題は次回出ません。<b>猫点（10点・少しだけ）</b>：猫が好みそうな言葉（昼寝、ひなた、魚、ふわふわ等）があると上がりますが、猫は気まぐれなので少し運も入ります。</p></details><details><summary>文脈のもとになった名作一覧（お題ごと）</summary><p>'+srcListHtml()+'</p></details>';
  document.getElementById("btn-create").onclick=function(){startOnline("host");};
  document.getElementById("btn-join").onclick=function(){startOnline("guest");};
+ document.getElementById("btn-stats").onclick=function(){renderStats();};
  document.getElementById("btn-solo").onclick=function(){ myName=clampName((document.getElementById("name")||{}).value); mode="solo"; myIndex=0; G=newGame([myName,"練習"],pickThemes()); renderWrite(); };
  var roomParam=(new URLSearchParams(location.search).get("room")||"").toUpperCase().slice(0,4); if(roomParam){var c=document.getElementById("code"); if(c)c.value=roomParam;}
 }
@@ -280,7 +332,7 @@ function showReveal(){
  var s0text=myIndex===0?G.myText:G.oppText, s1text=myIndex===0?G.oppText:G.myText;
  var sc0=scoreLeap(th,s0text), sc1=scoreLeap(th,s1text);
  var entry={round:G.round,theme:th.word,texts:[s0text,s1text],scores:[sc0,sc1]};
- if(!G.history.some(function(h){return h.round===entry.round;})) G.history.push(entry);
+ if(!G.history.some(function(h){return h.round===entry.round;})){ G.history.push(entry); recordRound(th.word, myIndex===0?s0text:s1text, myIndex===0?sc0:sc1); }
  G.phase="reveal"; G.myNext=false; G.oppNext=false;
  var winner=sc0.total===sc1.total?"同点です":(sc0.total>sc1.total?G.names[0]+"さんの勝ち":G.names[1]+"さんの勝ち");
  var isLast=G.round>=ROUNDS-1;
@@ -293,7 +345,7 @@ function showRevealSolo(){
  var th=THEMES[G.themes[G.round]];
  var sc=scoreLeap(th,G.myText);
  var entry={round:G.round,theme:th.word,texts:[G.myText,null],scores:[sc,{total:0,distance:0,art:0,context:0,cat:0}]};
- G.history.push(entry); G.phase="reveal";
+ G.history.push(entry); recordRound(th.word, G.myText, sc); G.phase="reveal";
  var isLast=G.round>=ROUNDS-1;
  app.innerHTML=header()+scorebar()+'<section class="panel"><p style="text-align:center" class="themeLabel">お題「'+esc(th.word)+'」 結果</p></section>'
  +scoreCard(G.names[0],G.myText,sc,true)
@@ -399,6 +451,7 @@ function showFinal(){
  var w=isSolo?0:(sc[0]>sc[1]?0:1);
  var winnerName=isSolo?G.names[0]:(tie?"同点":G.names[w]);
  var winnerScore=isSolo?sc[0]:(tie?sc[0]:sc[w]);
+ if(!G.statDone){ G.statDone=true; recordGame(isSolo?sc[0]:sc[myIndex], !isSolo, isSolo?null:(tie?"draw":(w===myIndex?"win":"loss"))); }
  var today=new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
  // awards
  var awards=[];
@@ -436,7 +489,7 @@ function showFinal(){
  +'<section class="panel"><p style="font-size:20px;margin:4px 0">部門賞</p>'+awardsHtml+'</section>'
  +'<section class="cert"><h3>賞状</h3><p><span class="cname">'+esc(winnerName)+(isSolo?"":" 殿")+'</span></p><p>'+certText+'</p><p>'+today+'　詩的飛躍ゲーム審査委員会（と猫）</p></section>'
  +'<h2 style="font-size:20px">これまでの記録</h2>'+rows
- +'<button class="btn" id="btn-again">もう一度</button><button class="btn ghost" id="btn-home">最初に戻る</button>';
+ +'<p class="note" style="text-align:center">この試合の成績を記録室に保存しました。</p><button class="btn" id="btn-again">もう一度</button><button class="btn ghost" id="btn-home">最初に戻る</button>';
  document.getElementById("btn-home").onclick=function(){cleanup(); mode=null; G=null; renderHome();};
  document.getElementById("btn-again").onclick=function(){ if(mode==="solo"){G=newGame([myName,"練習"],pickThemes()); renderWrite();} else if(mode==="host"){G=newGame([myName,guestName],pickThemes()); send({t:"start",names:G.names,themes:G.themes}); renderWrite();} else if(mode==="guest"){send({t:"rematch"}); app.innerHTML=header()+'<section class="panel"><p style="text-align:center">もう一度を送りました。待っています。</p><div class="pulse"></div></section>';} };
  fanfare(); launchConfetti(); launchFireworks(); countUp("finalScoreNum",winnerScore);
