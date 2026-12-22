@@ -57,6 +57,38 @@ details{color:var(--muted);font-size:14px;line-height:1.9}
 summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:48px;display:flex;align-items:center}
 :focus-visible{outline:3px solid #7ab8ff;outline-offset:2px}
 .catBadge{display:inline-block;border:1px solid #ff9eb5;color:#ffd1dc;border-radius:99px;padding:2px 10px;font-size:13px}
+
+/* ===== AWARD CEREMONY ===== */
+.ceremonyStage{position:relative;overflow:hidden;border:1px solid var(--gold);border-radius:20px;padding:34px 16px 30px;text-align:center;background:radial-gradient(600px 260px at 50% -60px,rgba(232,196,118,.35),transparent 65%),linear-gradient(180deg,#1a0b33,#0b0620 70%);margin:16px 0}
+.beam{position:absolute;top:-10px;width:130px;height:360px;background:linear-gradient(180deg,rgba(255,244,190,.5),rgba(255,244,190,0));clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);transform-origin:top center;animation:sway 5s ease-in-out infinite alternate;pointer-events:none}
+.beam.b1{left:6%}.beam.b2{left:calc(50% - 65px);animation-duration:6.5s}.beam.b3{right:6%;animation-duration:5.6s}
+@keyframes sway{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+.curtain{position:absolute;top:0;bottom:0;width:34px;background:repeating-linear-gradient(90deg,#6d0f1d 0 8px,#8f1626 8px 16px);opacity:.9;pointer-events:none}
+.curtain.l{left:0}.curtain.r{right:0}
+.ceremonyKicker{letter-spacing:.5em;color:var(--gold);font-size:12px;margin:2px 0}
+.ceremonyTitle{font-size:clamp(34px,9vw,50px);margin:4px 0 8px;color:#fff}
+.trophy{width:118px;margin:10px auto 4px;animation:trophyIn 1s cubic-bezier(.2,1.6,.4,1) both,glowPulse 2.4s ease-in-out 1.1s infinite}
+@keyframes trophyIn{from{transform:scale(.2) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+@keyframes glowPulse{0%,100%{filter:drop-shadow(0 0 6px rgba(232,196,118,.5))}50%{filter:drop-shadow(0 0 22px rgba(232,196,118,.95))}}
+.winnerLabel{color:var(--muted);letter-spacing:.3em;font-size:13px;margin-top:10px}
+.winnerName{font-size:clamp(34px,10vw,56px);font-weight:900;line-height:1.25;margin:6px 0;background:linear-gradient(100deg,#fff6d8 20%,#e8c476 40%,#fffbe9 55%,#b8913f 75%,#fff6d8);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 3s linear infinite;overflow-wrap:anywhere}
+@keyframes shimmer{to{background-position:-220% 0}}
+.finalScore{font-size:clamp(44px,13vw,72px);color:var(--gold);font-weight:900;line-height:1.1}
+.rankTitle{display:inline-block;margin-top:10px;border:1px solid var(--gold);color:var(--gold);border-radius:99px;padding:5px 16px;font-size:16px}
+#fwCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#confettiBox{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confettiPiece{position:absolute;top:-16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.85}}
+.awardRow{display:flex;gap:12px;align-items:center;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin:10px 0;animation:fadeUp .7s both}
+.awardRow .medal{font-size:15px;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:6px 9px;white-space:nowrap}
+.awardRow .who{font-size:18px}
+.awardRow .val{margin-left:auto;color:var(--gold);font-weight:800;white-space:nowrap}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.cert{background:linear-gradient(180deg,#fffaf0,#f7ecd2);color:#3a2a08;border:6px double #b8913f;border-radius:8px;padding:26px 20px;text-align:center;margin:16px 0}
+.cert h3{font-size:30px;letter-spacing:.6em;margin:4px 0 12px;color:#3a2a08}
+.cert .cname{font-size:26px;font-weight:900;border-bottom:1px solid #b8913f;display:inline-block;padding:0 18px 4px}
+.cert p{line-height:2;font-size:15px}
+@media (prefers-reduced-motion:reduce){.beam,.trophy,.winnerName{animation:none}}
 </style>
 </head>
 <body>
@@ -66,22 +98,22 @@ summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:48px;display:
 "use strict";
 var THEMES=[
  {word:"田んぼ",near:["稲","米","農","畦","田植え","泥","カエル","水田"],high:"1たす1は田んぼの田",low:"田んぼは広い",ctx:["1たす1", "一たす一", "瑞穂", "みずほ", "案山子", "かかし", "五穀", "豊穣", "早苗"],ctxName:"算数の言葉遊び／瑞穂の国"},
- {word:"月",near:["夜","空","丸い","星","光る","白い","月明かり"],high:"月は、欠けたパンを宇宙がかじった跡",low:"月は丸い",ctx:["かぐや", "竹取", "漱石", "月が綺麗", "名月", "中秋", "芭蕉", "アポロ", "餅つき"],ctxName:"竹取物語／夏目漱石「月が綺麗ですね」／中秋の名月"},
- {word:"雨",near:["傘","濡れる","雲","しずく","降る","雨音"],high:"雨は、空がタイプミスを消す音",low:"雨が降っている",ctx:["賢治", "雨ニモマケズ", "雨にもまけず", "宮沢", "てるてる", "紫陽花", "雨降って地固まる", "ショパン"],ctxName:"宮沢賢治『雨ニモマケズ』"},
- {word:"海",near:["波","青い","広い","砂浜","泳ぐ","潮"],high:"海は、地球が忘れた青い手紙",low:"海は広い",ctx:["芭蕉", "荒海や", "佐渡", "ヘミングウェイ", "老人と海", "海辺のカフカ", "浦島", "竜宮"],ctxName:"芭蕉「荒海や佐渡によこたふ天の河」／『老人と海』"},
+ {word:"月",near:["夜","空","丸い","星","光る","白い","月明かり"],high:"月は、欠けたパンを宇宙がかじった跡",low:"月は丸い",ctx:["かぐや", "竹取", "漱石", "月が綺麗", "月がきれい", "綺麗ですね", "名月", "中秋", "芭蕉", "アポロ", "餅つき"],ctxName:"竹取物語／夏目漱石「月が綺麗ですね」／中秋の名月"},
+ {word:"雨",near:["傘","濡れる","雲","しずく","降る","雨音"],high:"雨は、空がタイプミスを消す音",low:"雨が降っている",ctx:["賢治", "雨ニモマケズ", "雨にもまけず", "ニモマケズ", "にもまけず", "宮沢", "てるてる", "紫陽花", "雨降って地固まる", "ショパン"],ctxName:"宮沢賢治『雨ニモマケズ』"},
+ {word:"海",near:["波","青い","広い","砂浜","泳ぐ","潮"],high:"海は、地球が忘れた青い手紙",low:"海は広い",ctx:["芭蕉", "荒海や", "荒海", "佐渡", "ヘミングウェイ", "老人と海", "海辺のカフカ", "浦島", "竜宮"],ctxName:"芭蕉「荒海や佐渡によこたふ天の河」／『老人と海』"},
  {word:"パン",near:["焼く","小麦","朝ごはん","食べる","香り","バター"],high:"パンは、朝の太陽を四角く切ったもの",low:"パンはおいしい",ctx:["アントワネット", "ケーキを食べれば", "アンパンマン", "木村屋", "パンのみに", "聖書"],ctxName:"「パンがなければケーキを」／アンパンマン"},
  {word:"電車",near:["駅","線路","乗る","窓","通勤","切符"],high:"電車は、鉄の鯨が街の夢を運ぶ箱",low:"電車は速い",ctx:["銀河鉄道", "賢治", "ジョバンニ", "カムパネルラ", "宮沢"],ctxName:"宮沢賢治『銀河鉄道の夜』"},
- {word:"桜",near:["春","花","ピンク","咲く","花見","散る"],high:"桜は、春が一度だけ出すピンクの言い訳",low:"桜はきれい",ctx:["梶井", "桜の樹の下には", "死体が埋まっている", "業平", "小野小町", "花の色は", "吉野"],ctxName:"梶井基次郎「桜の樹の下には死体が埋まっている」"},
+ {word:"桜",near:["春","花","ピンク","咲く","花見","散る"],high:"桜は、春が一度だけ出すピンクの言い訳",low:"桜はきれい",ctx:["梶井", "桜の樹の下には", "樹の下には", "死体が埋まっている", "業平", "小野小町", "花の色は", "吉野"],ctxName:"梶井基次郎「桜の樹の下には死体が埋まっている」"},
  {word:"雪",near:["冬","白い","冷たい","降る","雪だるま"],high:"雪は、空から届く白い無言電話",low:"雪は白い",ctx:["川端", "康成", "雪国", "トンネル", "国境の長い", "抜けると", "駒子", "島村", "細雪", "谷崎", "なごり雪"],ctxName:"川端康成『雪国』―国境の長いトンネルを抜けると"},
  {word:"本",near:["読む","ページ","文字","図書館","物語"],high:"本は、眠っている人の脳を起こす紙の鍵",low:"本はおもしろい",ctx:["グーテンベルク", "活版", "読書週間", "漱石"],ctxName:"グーテンベルクの活版印刷"},
  {word:"時計",near:["時間","針","音","時報","腕時計"],high:"時計は、死神が爪を切る音を数えている",low:"時計は正確だ",ctx:["白うさぎ", "白ウサギ", "ルイス・キャロル", "ビッグ・ベン", "ビッグベン", "時計じかけ", "砂時計", "不思議の国"],ctxName:"『不思議の国のアリス』の白うさぎ"},
  {word:"手紙",near:["書く","便箋","切手","届く","封筒"],high:"手紙は、言葉が歩いて行く一番遅い旅",low:"手紙を書いた",ctx:["拝啓", "一葉", "ラブレター", "郵便"],ctxName:"手紙の作法「拝啓」／ラブレター"},
- {word:"鏡",near:["顔","映る","ガラス","姿"],high:"鏡は、もう一人の私が黙って暮らす湖",low:"鏡はよく映る",ctx:["白雪姫", "鏡よ鏡", "八咫鏡", "三種の神器", "鏡の国"],ctxName:"『白雪姫』鏡よ鏡／八咫鏡"},
+ {word:"鏡",near:["顔","映る","ガラス","姿"],high:"鏡は、もう一人の私が黙って暮らす湖",low:"鏡はよく映る",ctx:["白雪姫", "鏡よ鏡", "鏡よ", "八咫鏡", "三種の神器", "鏡の国"],ctxName:"『白雪姫』鏡よ鏡／八咫鏡"},
  {word:"傘",near:["雨","濡れる","さす","雨の日"],high:"傘は、頭の上に咲く小さな屋根の花",low:"傘は便利だ",ctx:["笠地蔵", "相合傘", "シェルブール", "メリー・ポピンズ", "唐傘"],ctxName:"笠地蔵／相合傘"},
- {word:"星",near:["夜","空","光る","星空","流れ星"],high:"星は、宇宙が落とした画鋲の光",low:"星はきれい",ctx:["七夕", "織姫", "彦星", "天の河", "天の川", "星の王子さま", "サンテグジュペリ", "よだかの星", "星に願いを"],ctxName:"七夕の天の川／『星の王子さま』"},
- {word:"川",near:["水","流れる","橋","魚","川辺"],high:"川は、大地が書いた長い長い署名",low:"川は流れている",ctx:["美空ひばり", "川の流れのように", "芥川", "鴨川"],ctxName:"美空ひばり「川の流れのように」"},
- {word:"窓",near:["ガラス","開ける","外","部屋","風"],high:"窓は、家が世界に開けた目の手術跡",low:"窓は大きい",ctx:["トットちゃん", "窓ぎわ", "窓際のトット", "黒柳", "ヒッチコック", "裏窓"],ctxName:"『窓ぎわのトットちゃん』／ヒッチコック『裏窓』"},
- {word:"猫",near:["毛","ひげ","しっぽ","鳴く","ペット"],high:"猫は、昼寝の形をした小さな神様",low:"猫はかわいい",ctx:["吾輩は猫である", "漱石", "夏目", "招き猫", "シュレーディンガー", "長靴をはいた猫", "11ぴきのねこ"],ctxName:"夏目漱石『吾輩は猫である』／招き猫"},
+ {word:"星",near:["夜","空","光る","星空","流れ星"],high:"星は、宇宙が落とした画鋲の光",low:"星はきれい",ctx:["七夕", "織姫", "彦星", "天の河", "天の川", "星の王子さま", "王子さま", "サンテグジュペリ", "よだかの星", "星に願いを"],ctxName:"七夕の天の川／『星の王子さま』"},
+ {word:"川",near:["水","流れる","橋","魚","川辺"],high:"川は、大地が書いた長い長い署名",low:"川は流れている",ctx:["美空ひばり", "川の流れのように", "川の流れ", "芥川", "鴨川"],ctxName:"美空ひばり「川の流れのように」"},
+ {word:"窓",near:["ガラス","開ける","外","部屋","風"],high:"窓は、家が世界に開けた目の手術跡",low:"窓は大きい",ctx:["トットちゃん", "トット", "窓ぎわ", "窓際のトット", "黒柳", "ヒッチコック", "裏窓"],ctxName:"『窓ぎわのトットちゃん』／ヒッチコック『裏窓』"},
+ {word:"猫",near:["毛","ひげ","しっぽ","鳴く","ペット"],high:"猫は、昼寝の形をした小さな神様",low:"猫はかわいい",ctx:["吾輩は猫である", "吾輩", "猫である", "名前はまだ無い", "名前はまだない", "漱石", "夏目", "招き猫", "シュレーディンガー", "長靴をはいた猫", "11ぴきのねこ"],ctxName:"夏目漱石『吾輩は猫である』／招き猫"},
  {word:"山",near:["登る","高い","緑","頂上","ハイキング"],high:"山は、地球が肩をすくめた形",low:"山は高い",ctx:["山月記", "中島敦", "北斎", "富嶽", "富士山", "山のあなた", "ブッセ"],ctxName:"中島敦『山月記』／北斎の富士"},
  {word:"卵",near:["鳥","殻","ゆで卵","朝ごはん","割る"],high:"卵は、まだ生まれていない朝の月",low:"卵は丸い",ctx:["コロンブス", "鶏が先か", "卵が先か", "ハンプティ"],ctxName:"コロンブスの卵／鶏が先か卵が先か"},
  {word:"靴",near:["履く","足","歩く","紐","革"],high:"靴は、足が世界と握手するための手袋",low:"靴は新しい",ctx:["シンデレラ", "ガラスの靴", "赤い靴", "野口雨情", "オズの魔法使い", "長靴をはいた猫"],ctxName:"シンデレラのガラスの靴／赤い靴"}
@@ -299,16 +331,133 @@ function tryNext(){
  var nr=G.round+1; send({t:"begin",round:nr}); G.round=nr; G.phase="write"; G.myText=null; G.oppText=null; G.myNext=false; G.oppNext=false; renderWrite();
 }
 function tryNextGuestWait(){ /* guest waits for host begin */ }
+
+/* ===== CEREMONY ===== */
+function categoryTotals(){
+ var out=[{distance:0,art:0,context:0,cat:0,total:0},{distance:0,art:0,context:0,cat:0,total:0}];
+ if(!G)return out;
+ G.history.forEach(function(h){ for(var i=0;i<2;i++){ if(h.texts[i]==null)continue; var sc=h.scores[i]; out[i].distance+=sc.distance||0; out[i].art+=sc.art||0; out[i].context+=sc.context||0; out[i].cat+=sc.cat||0; out[i].total+=sc.total||0; } });
+ return out;
+}
+function soloRank(total){
+ if(total>=400)return "飛躍の神";
+ if(total>=320)return "詩聖";
+ if(total>=240)return "詩的飛躍の達人";
+ if(total>=160)return "飛躍する詩人";
+ if(total>=80)return "飛躍の卵";
+ return "これから飛ぶ人";
+}
+var audioCtx2=null;
+function tone2(freq,dur,delay,type){
+ try{
+  audioCtx2=audioCtx2||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx2.state==="suspended")audioCtx2.resume();
+  var t0=audioCtx2.currentTime+(delay||0),o=audioCtx2.createOscillator(),g=audioCtx2.createGain();
+  o.type=type||"triangle"; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t0); g.gain.linearRampToValueAtTime(0.12,t0+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(audioCtx2.destination); o.start(t0); o.stop(t0+dur+0.05);
+ }catch(e){}
+}
+function fanfare(){
+ [523.25,523.25,523.25,659.25].forEach(function(f,i){tone2(f,0.22,i*0.14);});
+ [783.99,659.25,783.99,1046.5].forEach(function(f,i){tone2(f,0.35,0.6+i*0.15);});
+ [1318.5,1568,2093].forEach(function(f,i){tone2(f,0.6,1.3+i*0.12,"sine");});
+}
+function launchConfetti(){
+ var box=document.getElementById("confettiBox"); if(!box)return;
+ var colors=["#e8c476","#fff6d8","#ff9eb5","#8fd8cc","#c4b0ff","#ffffff"];
+ for(var i=0;i<130;i++){
+  var d=document.createElement("div"); d.className="confettiPiece";
+  var sz=5+Math.random()*8;
+  d.style.left=(Math.random()*100)+"%";
+  d.style.width=sz+"px"; d.style.height=(sz*0.55)+"px";
+  d.style.background=colors[i%colors.length];
+  d.style.animationDuration=(2.4+Math.random()*2.8)+"s";
+  d.style.animationDelay=(Math.random()*1.6)+"s";
+  box.appendChild(d);
+ }
+ setTimeout(function(){box.innerHTML="";},8000);
+}
+function launchFireworks(){
+ var cv=document.getElementById("fwCanvas"); if(!cv||!cv.getContext)return;
+ var stage=cv.parentElement; cv.width=(stage&&stage.clientWidth)||600; cv.height=(stage&&stage.clientHeight)||400;
+ var ctx=cv.getContext("2d"), parts=[], start=Date.now();
+ function burst(){
+  var x=cv.width*(0.2+Math.random()*0.6), y=cv.height*(0.15+Math.random()*0.3);
+  var colors=["#e8c476","#ff9eb5","#8fd8cc","#c4b0ff","#ffffff"];
+  var col=colors[Math.floor(Math.random()*colors.length)];
+  for(var i=0;i<42;i++){ var a=Math.random()*Math.PI*2, sp=1+Math.random()*3.2;
+   parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,col:col}); }
+ }
+ burst(); var bi=setInterval(burst,420);
+ (function frame(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(function(pt){return pt.life>0;});
+  parts.forEach(function(pt){ pt.x+=pt.vx; pt.y+=pt.vy; pt.vy+=0.03; pt.life-=0.012;
+   ctx.globalAlpha=Math.max(0,pt.life); ctx.fillStyle=pt.col; ctx.beginPath(); ctx.arc(pt.x,pt.y,2.2,0,7); ctx.fill(); });
+  ctx.globalAlpha=1;
+  if(Date.now()-start<3600) requestAnimationFrame(frame); else {clearInterval(bi); ctx.clearRect(0,0,cv.width,cv.height);}
+ })();
+}
+function countUp(elId,target){
+ var el=document.getElementById(elId); if(!el)return;
+ var t0=Date.now(), dur=1300;
+ (function step(){ var k=Math.min(1,(Date.now()-t0)/dur); el.textContent=Math.round(target*(1-Math.pow(1-k,3))); if(k<1)requestAnimationFrame(step); })();
+}
+function trophySVG(){
+ return '<svg class="trophy" viewBox="0 0 120 120" role="img" aria-label="トロフィー"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="#e8c476"/><stop offset="1" stop-color="#9a7a2e"/></linearGradient></defs><path d="M35 18h50v28c0 14-11 24-25 24S35 60 35 46z" fill="url(#tg)" stroke="#7a5f1e" stroke-width="2"/><path d="M35 24H16c0 16 8 24 21 25M85 24h19c0 16-8 24-21 25" fill="none" stroke="#e8c476" stroke-width="6"/><rect x="54" y="70" width="12" height="12" fill="url(#tg)"/><rect x="38" y="82" width="44" height="8" rx="2" fill="url(#tg)"/><rect x="30" y="90" width="60" height="9" rx="2" fill="url(#tg)" stroke="#7a5f1e"/><path d="M60 28l3.5 7 7.5 1-5.5 5.2 1.4 7.5L60 45l-6.9 3.7L54.5 41 49 36l7.5-1z" fill="#fff8dc"/></svg>';
+}
 function showFinal(){
  var sc=totals();
+ var cats=categoryTotals();
+ var isSolo=(mode==="solo");
+ var tie=(!isSolo && sc[0]===sc[1]);
+ var w=isSolo?0:(sc[0]>sc[1]?0:1);
+ var winnerName=isSolo?G.names[0]:(tie?"同点":G.names[w]);
+ var winnerScore=isSolo?sc[0]:(tie?sc[0]:sc[w]);
+ var today=new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
+ // awards
+ var awards=[];
+ if(isSolo){
+  var c=cats[0];
+  awards.push({label:"距離賞",who:c.distance>=120?"獲得":"あと少し",val:c.distance+"点"});
+  awards.push({label:"芸術賞",who:c.art>=90?"獲得":"あと少し",val:c.art+"点"});
+  awards.push({label:"コンテクスト賞",who:c.context>=60?"獲得":"あと少し",val:c.context+"点"});
+  awards.push({label:"猫に愛されたで賞",who:c.cat>=25?"獲得":"あと少し",val:c.cat+"点"});
+ } else {
+  var defs=[["距離賞","distance"],["芸術賞","art"],["コンテクスト賞","context"],["猫に愛されたで賞","cat"]];
+  defs.forEach(function(d){
+   var a=cats[0][d[1]], b=cats[1][d[1]];
+   var who=a===b?"同点":G.names[a>b?0:1]+"さん";
+   awards.push({label:d[0],who:who,val:Math.max(a,b)+"点"});
+  });
+ }
+ var awardsHtml=awards.map(function(a,i){ return '<div class="awardRow" style="animation-delay:'+(0.9+i*0.35)+'s"><span class="medal">'+esc(a.label)+'</span><span class="who">'+esc(a.who)+'</span><span class="val">'+esc(a.val)+'</span></div>'; }).join("");
  var rows=G.history.map(function(h){ return '<div class="ansBox"><p class="note">第'+(h.round+1)+'回 お題「'+esc(h.theme)+'」</p><p>『'+esc(h.texts[0]||"")+'』 <b>'+h.scores[0].total+'点</b>'+(h.texts[1]?'<br>『'+esc(h.texts[1])+'』 <b>'+h.scores[1].total+'点</b>':"")+'</p><p class="judge">距離 '+h.scores[0].distance+'＋芸術 '+h.scores[0].art+'＋文脈 '+(h.scores[0].context||0)+'＋猫 '+h.scores[0].cat+(h.texts[1]?' ／ 相手：距離 '+h.scores[1].distance+'＋芸術 '+h.scores[1].art+'＋文脈 '+(h.scores[1].context||0)+'＋猫 '+h.scores[1].cat:"")+'</p></div>'; }).join("");
- var winHtml;
- if(mode==="solo") winHtml="あなたの合計は "+sc[0]+"点でした";
- else if(sc[0]===sc[1]) winHtml="同点です<br>"+esc(G.names[0])+" "+sc[0]+"点 ／ "+esc(G.names[1])+" "+sc[1]+"点";
- else { var w=sc[0]>sc[1]?0:1; winHtml=esc(G.names[w])+"さんの勝ち<br>"+esc(G.names[0])+" "+sc[0]+"点 ／ "+esc(G.names[1])+" "+sc[1]+"点"; }
- app.innerHTML=header()+'<section class="panel"><p class="win">'+winHtml+'</p></section>'+rows+'<button class="btn" id="btn-again">もう一度</button><button class="btn ghost" id="btn-home">最初に戻る</button>';
+ var scoreLine=isSolo?("合計 "+sc[0]+"点"):esc(G.names[0])+"さん "+sc[0]+"点 ／ "+esc(G.names[1])+"さん "+sc[1]+"点";
+ var rankHtml=isSolo?'<div><span class="rankTitle">称号：'+esc(soloRank(sc[0]))+'</span></div>':"";
+ var certText=isSolo
+  ? "あなたは詩的飛躍ゲームにおいて、お題の言葉を抱えたまま遠くへ飛び、"+sc[0]+"点と称号「"+soloRank(sc[0])+"」を得ました。その飛躍をここに讃えます。"
+  : (tie? "両者は詩的飛躍ゲームにおいて互いに譲らぬ飛躍を見せ、同点となりました。その健闘をここに讃えます。"
+         : esc(G.names[w])+"さんは詩的飛躍ゲームにおいて、お題の言葉を抱えたまま最も遠くへ飛び、見事に優勝しました。その飛躍をここに讃えます。");
+ app.innerHTML=header()
+ +'<section class="ceremonyStage" id="stage"><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="curtain l"></div><div class="curtain r"></div><canvas id="fwCanvas"></canvas><div id="confettiBox"></div>'
+ +'<p class="ceremonyKicker">AWARD CEREMONY</p><p class="ceremonyTitle">授賞式</p>'
+ +trophySVG()
+ +'<p class="winnerLabel">'+(isSolo?"結果発表":(tie?"総合結果":"総合優勝"))+'</p>'
+ +'<p class="winnerName">'+esc(winnerName)+(isSolo?"":(tie?"":" さん"))+'</p>'
+ +'<div class="finalScore"><span id="finalScoreNum">0</span><span style="font-size:22px">点</span></div>'
+ +'<p class="note" style="font-size:15px">'+scoreLine+'</p>'+rankHtml
+ +'</section>'
+ +'<section class="panel"><p style="font-size:20px;margin:4px 0">部門賞</p>'+awardsHtml+'</section>'
+ +'<section class="cert"><h3>賞状</h3><p><span class="cname">'+esc(winnerName)+(isSolo?"":" 殿")+'</span></p><p>'+certText+'</p><p>'+today+'　詩的飛躍ゲーム審査委員会（と猫）</p></section>'
+ +'<h2 style="font-size:20px">これまでの記録</h2>'+rows
+ +'<button class="btn" id="btn-again">もう一度</button><button class="btn ghost" id="btn-home">最初に戻る</button>';
  document.getElementById("btn-home").onclick=function(){cleanup(); mode=null; G=null; renderHome();};
  document.getElementById("btn-again").onclick=function(){ if(mode==="solo"){G=newGame([myName,"練習"],pickThemes()); renderWrite();} else if(mode==="host"){G=newGame([myName,guestName],pickThemes()); send({t:"start",names:G.names,themes:G.themes}); renderWrite();} else if(mode==="guest"){send({t:"rematch"}); app.innerHTML=header()+'<section class="panel"><p style="text-align:center">もう一度を送りました。待っています。</p><div class="pulse"></div></section>';} };
+ fanfare(); launchConfetti(); launchFireworks(); countUp("finalScoreNum",winnerScore);
+ try{ if(navigator.vibrate)navigator.vibrate([80,60,80,60,160]); }catch(e){}
 }
 renderHome();
 if(new URLSearchParams(location.search).get("test")==="1"){ window.__hiyaku={scoreLeap:scoreLeap,THEMES:THEMES}; }
