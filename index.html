@@ -263,7 +263,17 @@ function receiveRaw(m){ if(!m||m.from===myId)return; if(m.mid){if(seenMsg[m.mid]
 function connect(onReady,onFail){ var ready=false; var fail=setTimeout(function(){if(!ready)onFail();},12000); function mark(){if(ready)return;ready=true;clearTimeout(fail);onReady(); if(mode==="guest"&&!started){send({t:"join",name:myName}); startJoinRetry();} if(mode==="host"&&!started)send({t:"hostwait"}); } try{ ntfyES=new EventSource("https://ntfy.sh/"+ntfyTopic()+"/sse"); ntfyES.onopen=mark; ntfyES.onmessage=function(ev){try{var o=JSON.parse(ev.data); if(o.event==="message"&&o.message)receiveRaw(JSON.parse(o.message));}catch(e){}}; ntfyES.onerror=function(){}; }catch(e){} if(typeof mqtt==="undefined")return; ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt","wss://test.mosquitto.org:8081/mqtt"].forEach(function(url){ try{ var c=mqtt.connect(url,{clientId:"hy-"+myId+"-"+Math.random().toString(36).slice(2,6),connectTimeout:8000,reconnectPeriod:3000}); clients.push(c); c.on("connect",function(){c.subscribe(mqttTopic(),function(){mark();});}); c.on("message",function(tp,p){try{receiveRaw(JSON.parse(p.toString()));}catch(e){}}); c.on("error",function(){});}catch(e){} }); }
 var joinTimer=null; function startJoinRetry(){clearInterval(joinTimer); joinTimer=setInterval(function(){if(mode==="guest"&&!started)send({t:"join",name:myName}); else clearInterval(joinTimer);},2500);}
 function cleanup(){clearInterval(joinTimer); clients.forEach(function(c){try{c.end(true);}catch(e){}}); clients=[]; seenMsg={}; if(ntfyES){try{ntfyES.close();}catch(e){} ntfyES=null;} started=false; }
-function newGame(names,themeIdxs){ return {names:names, themes:themeIdxs, round:0, phase:"write", myText:null, oppText:null, history:[], myNext:false, oppNext:false}; }
+function newGame(names,themeIdxs){ var g={names:names, themes:themeIdxs, round:0, phase:"write", myText:null, oppText:null, history:[], myNext:false, oppNext:false}; try{ var s=loadStats(); g.statsBefore={bestGame:s.bestGame||0, titles:statTitles(s).filter(function(t){return t.got;}).map(function(t){return t.name;}), best:{total:s.best.total.v||0, distance:s.best.distance.v||0, art:s.best.art.v||0, context:s.best.context.v||0, cat:s.best.cat.v||0}}; }catch(e){ g.statsBefore=null; } return g; }
+function recordCommendations(){
+ if(!G||!G.statsBefore) return {recs:[], rate:".000", titleCount:0};
+ var s=loadStats(), b=G.statsBefore, out=[];
+ var lab={total:"最高の一文",distance:"距離点ベスト",art:"芸術点ベスト",context:"コンテクスト点ベスト",cat:"猫点ベスト"};
+ ["total","distance","art","context","cat"].forEach(function(k){ if((s.best[k].v||0)>(b.best[k]||0)) out.push({label:"記録更新", text:lab[k]+"を更新："+s.best[k].v+"点"+(s.best[k].text?"『"+s.best[k].text+"』（お題「"+(s.best[k].theme||"")+"」）":"")}); });
+ if((s.bestGame||0)>(b.bestGame||0)) out.push({label:"記録更新", text:"最高試合得点を更新："+s.bestGame+"点"});
+ var nowTitles=statTitles(s);
+ nowTitles.forEach(function(t){ if(t.got && b.titles.indexOf(t.name)<0) out.push({label:"タイトル獲得", text:t.name}); });
+ return {recs:out, rate:rateOf(s), titleCount:nowTitles.filter(function(t){return t.got;}).length};
+}
 function pickThemes(){ var prev=[]; try{prev=JSON.parse(localStorage.getItem("sh_prev_themes")||"[]");}catch(e){} var idxs=THEMES.map(function(_,i){return i;}).filter(function(i){return prev.indexOf(THEMES[i].word)<0;}); if(idxs.length<ROUNDS)idxs=THEMES.map(function(_,i){return i;}); for(var i=idxs.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=idxs[i]; idxs[i]=idxs[j]; idxs[j]=t;} var picked=idxs.slice(0,ROUNDS); try{localStorage.setItem("sh_prev_themes",JSON.stringify(picked.map(function(i){return THEMES[i].word;})));}catch(e){} return picked; }
 function totals(){ var t=[0,0]; if(!G)return t; G.history.forEach(function(h){ t[0]+=h.scores[0].total; t[1]+=h.scores[1].total;}); return t; }
 function header(){ return '<p class="kicker">SHITEKI HIYAKU</p><h1>詩的飛躍</h1><p class="sub">お題から、遠くへ飛ぶほど美しい。</p>'; }
@@ -452,6 +462,9 @@ function showFinal(){
  var winnerName=isSolo?G.names[0]:(tie?"同点":G.names[w]);
  var winnerScore=isSolo?sc[0]:(tie?sc[0]:sc[w]);
  if(!G.statDone){ G.statDone=true; recordGame(isSolo?sc[0]:sc[myIndex], !isSolo, isSolo?null:(tie?"draw":(w===myIndex?"win":"loss"))); }
+ var commend=recordCommendations();
+ var recsHtml=commend.recs.length?commend.recs.map(function(r,i){ return '<div class="awardRow" style="animation-delay:'+(1.2+i*0.35)+'s"><span class="medal">'+esc(r.label)+'</span><span class="who">'+esc(r.text)+'</span></div>'; }).join(""):'<p class="note">今回は記録の更新はありませんでした。</p>';
+ recsHtml+='<p class="note">現在の打率 '+commend.rate+' ・ 獲得タイトル '+commend.titleCount+'個（記録室で見られます）</p>';
  var today=new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
  // awards
  var awards=[];
@@ -487,6 +500,7 @@ function showFinal(){
  +'<p class="note" style="font-size:15px">'+scoreLine+'</p>'+rankHtml
  +'</section>'
  +'<section class="panel"><p style="font-size:20px;margin:4px 0">部門賞</p>'+awardsHtml+'</section>'
+ +'<section class="panel"><p style="font-size:20px;margin:4px 0">記録表彰</p>'+recsHtml+'</section>'
  +'<section class="cert"><h3>賞状</h3><p><span class="cname">'+esc(winnerName)+(isSolo?"":" 殿")+'</span></p><p>'+certText+'</p><p>'+today+'　詩的飛躍ゲーム審査委員会（と猫）</p></section>'
  +'<h2 style="font-size:20px">これまでの記録</h2>'+rows
  +'<p class="note" style="text-align:center">この試合の成績を記録室に保存しました。</p><button class="btn" id="btn-again">もう一度</button><button class="btn ghost" id="btn-home">最初に戻る</button>';
