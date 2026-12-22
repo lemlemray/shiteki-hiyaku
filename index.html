@@ -205,7 +205,7 @@ if(typeof module!=="undefined"&&module.exports){module.exports={THEMES:THEMES,sc
 "use strict";
 function $(s){return document.querySelector(s);}
 var app=document.getElementById("app");
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function srcListHtml(){ return THEMES.map(function(th){ return "<b>"+esc(th.word)+"</b>："+((th.works&&th.works.length)?th.works.map(function(w){return esc(w.name);}).join("、"):esc(th.ctxName||"")); }).join("<br>"); }
 
 function loadStats(){ try{ var s=JSON.parse(localStorage.getItem("sh_stats_v1")||"null"); if(s&&typeof s.games==="number") return s; }catch(e){} return {games:0,vsGames:0,vsWins:0,vsLosses:0,vsDraws:0,rounds:0,sum:0,sumD:0,sumA:0,sumC:0,sumCat:0,bestGame:0,best:{total:{v:0},distance:{v:0},art:{v:0},context:{v:0},cat:{v:0}}}; }
@@ -249,7 +249,7 @@ function renderStats(){
  document.getElementById("btn-back").onclick=function(){ renderHome(); };
  document.getElementById("btn-wipe").onclick=function(){ if(confirm("記録をすべて消しますか？")){ try{localStorage.removeItem("sh_stats_v1");}catch(e){} renderStats(); } };
 }
-function hintOf(th){ return (th.works&&th.works.length)?th.works.map(function(w){return w.name;}).join("、"):(th.ctxName||""); }[c];});}
+function hintOf(th){ return (th.works&&th.works.length)?th.works.map(function(w){return w.name;}).join("、"):(th.ctxName||""); }
 function clampName(s){return String(s||"").trim().slice(0,10)||"あなた";}
 var ROUNDS=5;
 var myId=sessionStorage.getItem("hiyaku-id"); if(!myId){myId=Math.random().toString(36).slice(2,10);sessionStorage.setItem("hiyaku-id",myId);}
